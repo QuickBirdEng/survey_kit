@@ -39,6 +39,7 @@ class PresentingSurveyState extends SurveyState {
 
   /// True when navigating backwards to this step.
   final bool isPreviousStep;
+  final bool isReview;
 
   PresentingSurveyState({
     required this.stepCount,
@@ -48,6 +49,7 @@ class PresentingSurveyState extends SurveyState {
     this.result,
     this.currentStepIndex = 0,
     this.isPreviousStep = false,
+    this.isReview = false,
   }) : steps = List.unmodifiable(steps),
        questionResults = Set.unmodifiable(questionResults);
 
@@ -63,7 +65,8 @@ class PresentingSurveyState extends SurveyState {
       _resultsEquality.equals(other.questionResults, questionResults) &&
       other.result == result &&
       other.currentStepIndex == currentStepIndex &&
-      other.isPreviousStep == isPreviousStep;
+      other.isPreviousStep == isPreviousStep &&
+      other.isReview == isReview;
 
   @override
   int get hashCode => Object.hash(
@@ -74,6 +77,7 @@ class PresentingSurveyState extends SurveyState {
     result,
     currentStepIndex,
     isPreviousStep,
+    isReview,
   );
 
   /// True when [currentStepIndex] is 0.

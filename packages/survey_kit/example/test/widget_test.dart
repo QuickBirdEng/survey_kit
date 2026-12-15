@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/material.dart' show TextField;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:survey_kit/survey_kit.dart';
 import 'package:survey_kit_audio/survey_kit_audio.dart';
@@ -11,6 +12,33 @@ import 'package:surveykit_example/main.dart';
 
 void main() {
   setUpAll(registerPluginJsonFactories);
+
+  testWidgets('resumes a cancelled trip survey and submits after review', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const MyApp());
+    Future<void> tap(String text) async {
+      await tester.ensureVisible(find.text(text));
+      await tester.tap(find.text(text));
+      await tester.pumpAndSettle();
+    }
+
+    await tap('Save and review');
+    await tap('Yes');
+    await tap('Next');
+    await tester.enterText(find.byType(TextField), 'Berlin');
+    await tester.pumpAndSettle();
+    await tap('Cancel');
+    await tap('Resume survey');
+    expect(find.text('Berlin'), findsOneWidget);
+    await tap('Next');
+    await tap('Next');
+    expect(find.text('Review your answers'), findsOneWidget);
+    await tap('Submit');
+    await tap('Use previous answers');
+    await tap('Next');
+    expect(find.text('Berlin'), findsOneWidget);
+  });
 
   test('JSON survey asset parses with every content type', () {
     final raw = File(jsonSurveyAsset).readAsStringSync();

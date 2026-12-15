@@ -23,6 +23,10 @@ class SurveyStateProviderWidget extends StatefulWidget {
     required this.child,
     required this.navigatorKey,
     this.stepShell,
+    this.initialDraft,
+    this.initialResult,
+    this.onDraftChanged,
+    this.review,
   });
 
   /// The navigator that manages the task flow and step transitions.
@@ -33,6 +37,10 @@ class SurveyStateProviderWidget extends StatefulWidget {
 
   /// Optional custom shell widget builder for wrapping steps.
   final StepShell? stepShell;
+  final SurveyDraft<StepResult>? initialDraft;
+  final SurveyResult? initialResult;
+  final ValueChanged<SurveyDraft<StepResult>>? onDraftChanged;
+  final SurveyReviewConfiguration? review;
 
   /// Global key for managing the Navigator state.
   final GlobalKey<NavigatorState> navigatorKey;
@@ -60,7 +68,7 @@ class _StepObserver extends NavigatorObserver {
 class _SurveyStateProviderWidgetState extends State<SurveyStateProviderWidget> {
   late SurveyState _state;
   late StreamController<SurveyState> _surveyStateStream;
-  late Set<StepResult> _results;
+  SurveySession<StepResult>? _session;
   late DateTime _startDate;
   bool _isStepBackPending = false;
   StepBack? _pendingBack;
@@ -70,14 +78,12 @@ class _SurveyStateProviderWidgetState extends State<SurveyStateProviderWidget> {
       _updateState(_handleStepBack(_pendingBack ?? StepBack(null), current));
     }
   });
-  final List<String> _steppedBackFromIds = [];
 
   @override
   void initState() {
     super.initState();
     _state = const LoadingSurveyState();
     _surveyStateStream = StreamController<SurveyState>.broadcast();
-    _results = {};
     _startDate = DateTime.now();
   }
 
@@ -96,6 +102,8 @@ class _SurveyStateProviderWidgetState extends State<SurveyStateProviderWidget> {
     }
     if (newState is SurveyResultState) {
       widget.onResult(newState.result);
+    } else if (newState is PresentingSurveyState) {
+      widget.onDraftChanged?.call(_currentSession.save());
     }
   }
 
@@ -110,7 +118,7 @@ class _SurveyStateProviderWidgetState extends State<SurveyStateProviderWidget> {
     if (!mounted || _state is SurveyResultState) {
       return;
     }
-    if (event is StartSurvey) {
+    if (event is StartSurvey && _state is LoadingSurveyState) {
       _updateState(_handleInitialStep());
     } else if (event is NextStep) {
       if (_state is PresentingSurveyState && !_isStepBackPending) {
@@ -144,167 +152,195 @@ class _SurveyStateProviderWidgetState extends State<SurveyStateProviderWidget> {
     }
   }
 
+  SurveySession<StepResult> get _currentSession => _session!;
+  String? get _version => switch (widget.taskNavigator.task) {
+    SurveyFlow(:final version) => version,
+    _ => null,
+  };
+
   SurveyState _handleInitialStep() {
-    final step = widget.taskNavigator.firstStep();
-    if (step != null) {
-      return PresentingSurveyState(
-        currentStep: step,
-        questionResults: _results,
-        steps: widget.taskNavigator.task.steps,
-        result: null,
-        currentStepIndex: _currentStepIndex(step),
-        stepCount: _countSteps,
+    final navigator = widget.taskNavigator;
+    final task = navigator.task;
+    final first = navigator.firstStep();
+    final draft = widget.initialDraft;
+    final initial = widget.initialResult;
+    if (initial != null &&
+        (draft != null ||
+            initial.id != task.id ||
+            initial.version != _version ||
+            initial.results.any((answer) => answer.id != answer.step.id) ||
+            initial.results.map((answer) => answer.id).toSet().length !=
+                initial.results.length)) {
+      throw const FormatException(
+        'Prefill must match the survey and contain unique step IDs',
       );
     }
+    if (first == null) {
+      if (draft != null || (initial != null && initial.results.isNotEmpty)) {
+        throw const FormatException(
+          'Cannot restore answers into an empty survey',
+        );
+      }
+      return _finishSurvey(null, FinishReason.completed);
+    }
 
-    // If no steps are provided we finish the survey
-    final taskResult = SurveyResult(
-      id: widget.taskNavigator.task.id,
-      startTime: _startDate,
-      endTime: DateTime.now(),
-      finishReason: FinishReason.completed,
-      results: const [],
+    final byId = {
+      first.id: first,
+      for (final step in task.steps) step.id: step,
+    };
+    final session = _session = SurveySession<StepResult>(
+      surveyId: task.id,
+      version: _version,
+      startedAt: _startDate,
+      firstStepId: first.id,
+      stepIds: [
+        if (!task.steps.any((step) => step.id == first.id)) first.id,
+        for (final step in task.steps) step.id,
+      ],
+      prefill: initial == null
+          ? null
+          : {for (final answer in initial.results) answer.id: answer},
+      draft: draft,
     );
+    _startDate = session.startedAt;
+    if (session.inReview && widget.review == null) {
+      session.back();
+    }
+    if (draft != null) {
+      final validators = context
+          .getInheritedWidgetOfExactType<SurveyConfiguration>()
+          ?.answerValidators;
+      final recheck = session.visitedStepIds.indexWhere((id) {
+        final step = byId[id]!;
+        return validators?.containsKey(id) == true ||
+            (step.answerFormat != null &&
+                step.isMandatory &&
+                session.answerFor(id)?.result == null);
+      });
+      if (recheck >= 0) {
+        if (session.inReview) session.back();
+        while (session.currentIndex > recheck) {
+          session.back();
+        }
+      }
+      final visited = session.visitedStepIds;
+      final historyLength = session.inReview
+          ? visited.length
+          : visited.length - 1;
+      for (final id in visited.take(historyLength)) {
+        navigator.record(byId[id]!);
+      }
+    }
+    return _present(draft == null ? first : byId[session.currentStepId]!);
+  }
 
-    return SurveyResultState(result: taskResult, currentStep: null);
+  PresentingSurveyState _present(Step step, {bool back = false}) {
+    final navigator = widget.taskNavigator;
+    final session = _currentSession;
+    return PresentingSurveyState(
+      currentStep: step,
+      result: session.answerFor(step.id),
+      steps: navigator.task.steps,
+      questionResults: session.answers.toSet(),
+      currentStepIndex: navigator.currentStepIndex(step),
+      isPreviousStep: back,
+      isReview: session.inReview,
+      stepCount: navigator.countSteps,
+    );
   }
 
   SurveyState _handleNextStep(
     NextStep event,
     PresentingSurveyState currentState,
   ) {
-    _addResult(event.questionResult);
+    final session = _currentSession;
+    if (session.inReview) {
+      return _finishSurvey(currentState, FinishReason.completed);
+    }
+    _record(event.questionResult);
     final nextStep = widget.taskNavigator.nextStep(
       step: currentState.currentStep,
-      previousResults: _results.toList(),
+      previousResults: session.activeAnswers,
       questionResult: event.questionResult,
     );
-    _trackForwardNavigation(nextStep);
-
-    if (nextStep == null) {
-      return _handleSurveyFinished(currentState);
+    session.advance(nextStep?.id, review: widget.review != null);
+    if (nextStep != null) {
+      return _present(nextStep);
     }
-
-    final questionResult = _getResultByStepIdentifier(nextStep.id);
-
-    return PresentingSurveyState(
-      currentStep: nextStep,
-      result: questionResult,
-      steps: widget.taskNavigator.task.steps,
-      questionResults: _results,
-      currentStepIndex: _currentStepIndex(nextStep),
-      stepCount: _countSteps,
-    );
+    if (session.inReview) {
+      return _present(currentState.currentStep);
+    }
+    return _finishSurvey(currentState, FinishReason.completed);
   }
 
   SurveyState _handleStepBack(
     StepBack event,
     PresentingSurveyState currentState,
   ) {
-    _addResult(event.questionResult);
-    final previousStep = widget.taskNavigator.previousInList(
+    _record(event.questionResult);
+    final previous = widget.taskNavigator.previousInList(
       currentState.currentStep,
     );
-
-    // If there's no previous step we can't go back further
-    if (previousStep != null) {
-      _steppedBackFromIds.add(currentState.currentStep.id);
-      final questionResult = _getResultByStepIdentifier(previousStep.id);
-
-      return PresentingSurveyState(
-        currentStep: previousStep,
-        result: questionResult,
-        steps: widget.taskNavigator.task.steps,
-        questionResults: _results,
-        currentStepIndex: _currentStepIndex(previousStep),
-        isPreviousStep: true,
-        stepCount: _countSteps,
-      );
+    if (previous == null || !_currentSession.back()) {
+      return currentState;
     }
-
-    return _state;
-  }
-
-  void _trackForwardNavigation(Step? nextStep) {
-    if (_steppedBackFromIds.isEmpty) {
-      return;
-    }
-    if (nextStep != null && _steppedBackFromIds.last == nextStep.id) {
-      _steppedBackFromIds.removeLast();
-      return;
-    }
-    final abandonedIds = _steppedBackFromIds.toSet();
-    _results.removeWhere((result) => abandonedIds.contains(result.id));
-    _steppedBackFromIds.clear();
-  }
-
-  StepResult? _getResultByStepIdentifier(String? identifier) {
-    return _results.firstWhereOrNull((element) => element.id == identifier);
+    return _present(previous, back: true);
   }
 
   SurveyState _handleClose(
     CloseSurvey event,
     PresentingSurveyState currentState,
   ) {
-    _addResult(event.questionResult);
+    _record(event.questionResult);
     return _finishSurvey(currentState, FinishReason.discarded);
   }
 
-  SurveyState _handleSurveyFinished(PresentingSurveyState currentState) {
-    return _finishSurvey(currentState, FinishReason.completed);
-  }
-
   SurveyResultState _finishSurvey(
-    PresentingSurveyState currentState,
+    PresentingSurveyState? currentState,
     FinishReason finishReason,
   ) {
-    final taskResult = SurveyResult(
+    final result = SurveyResult(
       id: widget.taskNavigator.task.id,
+      version: _version,
       startTime: _startDate,
       endTime: DateTime.now(),
       finishReason: finishReason,
-      results: _visitedStepResults(currentState.currentStep),
+      results: _session?.answers ?? const [],
     );
     return SurveyResultState(
-      result: taskResult,
-      currentStep: currentState.currentStep,
-      stepResult: currentState.result,
+      result: result,
+      currentStep: currentState?.currentStep,
+      stepResult: currentState?.result,
     );
   }
 
-  void _addResult(StepResult? questionResult) {
-    if (questionResult == null) {
+  void _record(StepResult? result) {
+    if (result != null &&
+        !_currentSession.inReview &&
+        result.id == _currentSession.currentStepId) {
+      _currentSession.record(result);
+    }
+  }
+
+  void _editAnswer(StepResult result) {
+    final session = _session;
+    if (!mounted ||
+        _state is! PresentingSurveyState ||
+        session == null ||
+        session.inReview ||
+        result.id != session.currentStepId) {
       return;
     }
-    _results
-      ..removeWhere((StepResult result) => result.id == questionResult.id)
-      ..add(questionResult);
+    final previous = session.answerFor(result.id);
+    if (previous != null &&
+        const DeepCollectionEquality().equals(previous.result, result.result)) {
+      return;
+    }
+    session.edit(result);
+    widget.onDraftChanged?.call(session.save());
   }
 
-  List<StepResult> _visitedStepResults(Step currentStep) {
-    final orderedIds = <String>{
-      ...widget.taskNavigator.visitedStepIds(currentStep: currentStep),
-      ..._steppedBackFromIds.reversed,
-    };
-    final resultsById = {for (final result in _results) result.id: result};
-    return [
-      for (final id in orderedIds)
-        if (resultsById[id] case final result?) result,
-    ];
-  }
-
-  int get _countSteps => widget.taskNavigator.countSteps;
-
-  int _currentStepIndex(Step step) {
-    return widget.taskNavigator.currentStepIndex(step);
-  }
-
-  /// Retrieves a step result by its identifier.
-  ///
-  /// Returns `null` if no result is found with the given [id].
-  StepResult? getStepResultById(String id) {
-    return _results.firstWhereOrNull((element) => element.id == id);
-  }
+  StepResult? getStepResultById(String id) => _session?.answerFor(id);
 
   @override
   Widget build(BuildContext context) {
@@ -312,7 +348,10 @@ class _SurveyStateProviderWidgetState extends State<SurveyStateProviderWidget> {
     return SurveyStateProvider(
       state: snapshot,
       navigationObserver: _observer,
-      results: UnmodifiableSetView(_results),
+      results: Set.unmodifiable(_session?.answers ?? const <StepResult>[]),
+      onAnswerChanged: _editAnswer,
+      saveDraft: () => _currentSession.save(),
+      review: widget.review,
       startDate: _startDate,
       surveyStateStream: _surveyStateStream,
       taskNavigator: widget.taskNavigator,
@@ -353,6 +392,9 @@ class SurveyStateProvider extends InheritedWidget {
     required this.navigatorKey,
     required this.onEvent,
     this.navigationObserver,
+    this.onAnswerChanged,
+    this.saveDraft,
+    this.review,
     required this.getStepResultById,
     required super.child,
     this.stepShell,
@@ -391,6 +433,9 @@ class SurveyStateProvider extends InheritedWidget {
   /// Callback for handling survey events.
   final void Function(SurveyEvent) onEvent;
   final NavigatorObserver? navigationObserver;
+  final ValueChanged<StepResult>? onAnswerChanged;
+  final SurveyDraft<StepResult> Function()? saveDraft;
+  final SurveyReviewConfiguration? review;
 
   /// Function to retrieve a step result by its identifier.
   final StepResult? Function(String) getStepResultById;

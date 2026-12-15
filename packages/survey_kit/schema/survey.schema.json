@@ -1,0 +1,328 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SurveyKit survey definition",
+  "description": "SurveyKit 2.x built-in formats and rules, plus the optional audio, video and Lottie plugins. Use SurveyValidator for cross-references, unique IDs and other constraints involving multiple fields.",
+  "type": "object",
+  "required": ["id", "type", "steps"],
+  "properties": {
+    "id": { "$ref": "#/$defs/id" },
+    "type": { "enum": ["flow", "ordered", "navigable"] },
+    "version": { "$ref": "#/$defs/nullableString" },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/step" }
+    },
+    "initialStep": { "$ref": "#/$defs/initialStep" },
+    "initalStep": { "$ref": "#/$defs/initialStep", "deprecated": true },
+    "rules": {
+      "type": ["array", "null"],
+      "items": {
+        "$ref": "#/$defs/rule",
+        "required": ["triggerStepIdentifier"]
+      }
+    },
+    "navigationRules": {
+      "type": ["object", "null"],
+      "deprecated": true,
+      "propertyNames": { "$ref": "#/$defs/id" },
+      "additionalProperties": { "$ref": "#/$defs/rule" }
+    }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "\\S" },
+    "nullableId": { "oneOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] },
+    "nullableString": { "type": ["string", "null"] },
+    "dimension": { "type": ["number", "null"], "minimum": 0 },
+    "date": {
+      "type": ["string", "null"],
+      "pattern": "^[+-]?[0-9]{4,6}-?(0[1-9]|1[0-2])-?(0[1-9]|[12][0-9]|3[01])([T ]([01][0-9]|2[0-3])(:?[0-5][0-9](:?[0-5][0-9]([.,][0-9]+)?)?)?( ?([zZ]|[+-][0-9]{2}(:?[0-9]{2})?))?)?$"
+    },
+    "time": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "required": ["hour", "minute"],
+          "oneOf": [
+            {
+              "properties": {
+                "hour": { "type": "integer", "minimum": 0, "maximum": 23 },
+                "minute": { "type": "integer", "minimum": 0, "maximum": 59 }
+              }
+            },
+            { "properties": { "hour": { "type": "null" }, "minute": { "type": "null" } } }
+          ]
+        }
+      ]
+    },
+    "initialStep": {
+      "oneOf": [
+        { "type": "null" },
+        { "$ref": "#/$defs/step", "required": ["id"], "properties": { "id": { "$ref": "#/$defs/id" } } }
+      ]
+    },
+    "step": {
+      "type": "object",
+      "required": ["content"],
+      "properties": {
+        "id": { "$ref": "#/$defs/nullableId" },
+        "isMandatory": { "type": ["boolean", "null"], "default": true },
+        "buttonText": { "$ref": "#/$defs/nullableString" },
+        "content": { "type": "array", "items": { "$ref": "#/$defs/content" } },
+        "answerFormat": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/answerFormat" }] },
+        "visibleWhen": {
+          "type": ["object", "null"],
+          "description": "Each key references an earlier step. All referenced answers must match one of the corresponding allowed values.",
+          "propertyNames": { "$ref": "#/$defs/id" },
+          "additionalProperties": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string" }
+          }
+        }
+      }
+    },
+    "rule": {
+      "type": "object",
+      "properties": {
+        "triggerStepIdentifier": {
+          "oneOf": [
+            { "$ref": "#/$defs/id" },
+            { "type": "object", "required": ["id"], "properties": { "id": { "$ref": "#/$defs/id" } } }
+          ]
+        }
+      },
+      "oneOf": [
+        {
+          "required": ["destinationStepIdentifier"],
+          "properties": {
+            "type": { "const": "direct" },
+            "destinationStepIdentifier": { "$ref": "#/$defs/id" }
+          }
+        },
+        {
+          "required": ["values"],
+          "properties": {
+            "type": { "const": "conditional" },
+            "values": {
+              "type": "object",
+              "description": "Maps answer keys to step IDs or __finish__. An exact comma-separated combination in option order takes precedence over individual choices.",
+              "additionalProperties": { "$ref": "#/$defs/id" }
+            }
+          }
+        }
+      ]
+    },
+    "styledText": {
+      "type": "object",
+      "required": ["text"],
+      "properties": {
+        "type": { "const": "styledText" },
+        "text": { "type": "string" },
+        "fontSize": { "$ref": "#/$defs/dimension" },
+        "bold": { "type": ["boolean", "null"] },
+        "italic": { "type": ["boolean", "null"] },
+        "underlined": { "type": ["boolean", "null"] }
+      }
+    },
+    "content": {
+      "type": "object",
+      "required": ["type"],
+      "properties": { "id": { "$ref": "#/$defs/nullableId" } },
+      "oneOf": [
+        {
+          "required": ["text"],
+          "properties": {
+            "type": { "const": "text" },
+            "text": { "type": "string" },
+            "fontSize": { "$ref": "#/$defs/dimension" },
+            "textAlign": { "enum": ["left", "right", "center", "justify", "start", "end", null] }
+          }
+        },
+        {
+          "required": ["text"],
+          "properties": {
+            "type": { "const": "markdown" },
+            "text": { "type": "string" }
+          }
+        },
+        { "$ref": "#/$defs/styledText" },
+        {
+          "required": ["title", "subtitle", "text"],
+          "properties": {
+            "type": { "const": "section" },
+            "title": { "$ref": "#/$defs/styledText" },
+            "subtitle": { "$ref": "#/$defs/styledText" },
+            "text": { "$ref": "#/$defs/styledText" }
+          }
+        },
+        {
+          "required": ["url"],
+          "properties": {
+            "type": { "const": "image" },
+            "url": { "type": "string" },
+            "fit": { "enum": ["fill", "contain", "cover", "fitWidth", "fitHeight", "none", "scaleDown", null] },
+            "width": { "$ref": "#/$defs/dimension" },
+            "height": { "$ref": "#/$defs/dimension" }
+          }
+        },
+        {
+          "required": ["url"],
+          "properties": {
+            "type": { "enum": ["audio", "video"] },
+            "url": { "type": "string" },
+            "title": { "$ref": "#/$defs/nullableString" },
+            "subtitle": { "$ref": "#/$defs/nullableString" },
+            "externalLink": { "$ref": "#/$defs/nullableString" },
+            "autoPlay": { "type": ["boolean", "null"] },
+            "loop": { "type": ["boolean", "null"] },
+            "width": { "$ref": "#/$defs/dimension" },
+            "height": { "$ref": "#/$defs/dimension" }
+          }
+        },
+        {
+          "properties": {
+            "type": { "const": "lottie" },
+            "url": { "$ref": "#/$defs/nullableString" },
+            "asset": { "$ref": "#/$defs/nullableString" },
+            "repeat": { "type": ["boolean", "null"] },
+            "width": { "$ref": "#/$defs/dimension" },
+            "height": { "$ref": "#/$defs/dimension" }
+          },
+          "anyOf": [
+            { "required": ["url"], "properties": { "url": { "type": "string" } } },
+            { "required": ["asset"], "properties": { "asset": { "type": "string" } } }
+          ]
+        }
+      ]
+    },
+    "choice": {
+      "type": "object",
+      "required": ["text"],
+      "properties": {
+        "id": { "$ref": "#/$defs/nullableId" },
+        "text": { "type": "string" },
+        "value": { "$ref": "#/$defs/nullableString" }
+      }
+    },
+    "choices": { "type": "array", "items": { "$ref": "#/$defs/choice" } },
+    "answerFormat": {
+      "type": "object",
+      "required": ["type"],
+      "properties": { "question": { "$ref": "#/$defs/nullableString" } },
+      "oneOf": [
+        {
+          "required": ["positiveAnswer", "negativeAnswer"],
+          "properties": {
+            "type": { "const": "bool" },
+            "positiveAnswer": { "type": "string" },
+            "negativeAnswer": { "type": "string" },
+            "result": { "enum": ["positive", "negative", "none", null] }
+          }
+        },
+        {
+          "properties": {
+            "type": { "const": "text" },
+            "maxLines": { "type": ["integer", "null"], "minimum": 1 },
+            "hint": { "$ref": "#/$defs/nullableString" },
+            "validationRegEx": { "$ref": "#/$defs/nullableString" }
+          }
+        },
+        {
+          "properties": {
+            "type": { "const": "integer" },
+            "min": { "type": ["integer", "null"] },
+            "max": { "type": ["integer", "null"] },
+            "defaultValue": { "type": ["integer", "null"] },
+            "hint": { "$ref": "#/$defs/nullableString" }
+          }
+        },
+        {
+          "properties": {
+            "type": { "const": "double" },
+            "defaultValue": { "type": ["number", "null"] },
+            "hint": { "$ref": "#/$defs/nullableString" }
+          }
+        },
+        {
+          "required": ["hints"],
+          "properties": {
+            "type": { "const": "multiple_double" },
+            "hints": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/id" } },
+            "defaultValues": {
+              "type": ["array", "null"],
+              "items": {
+                "type": "object",
+                "required": ["text", "value"],
+                "properties": { "text": { "type": "string" }, "value": { "type": "number" } }
+              }
+            }
+          }
+        },
+        {
+          "required": ["minimumValue", "maximumValue", "defaultValue", "step"],
+          "properties": {
+            "type": { "const": "scale" },
+            "minimumValue": { "type": "number" },
+            "maximumValue": { "type": "number" },
+            "defaultValue": { "type": "number" },
+            "step": { "type": "number", "exclusiveMinimum": 0 },
+            "minimumValueDescription": { "$ref": "#/$defs/nullableString" },
+            "maximumValueDescription": { "$ref": "#/$defs/nullableString" }
+          }
+        },
+        {
+          "properties": {
+            "type": { "const": "date" },
+            "minDate": { "$ref": "#/$defs/date" },
+            "maxDate": { "$ref": "#/$defs/date" },
+            "defaultDate": { "$ref": "#/$defs/date" }
+          }
+        },
+        {
+          "properties": {
+            "type": { "const": "time" },
+            "defaultValue": { "$ref": "#/$defs/time" }
+          }
+        },
+        {
+          "required": ["textChoices"],
+          "properties": {
+            "type": { "const": "single" },
+            "textChoices": { "$ref": "#/$defs/choices", "minItems": 1 },
+            "defaultSelection": { "oneOf": [{ "$ref": "#/$defs/choice" }, { "type": "null" }] }
+          }
+        },
+        {
+          "required": ["textChoices"],
+          "properties": {
+            "type": { "const": "multi" },
+            "textChoices": { "$ref": "#/$defs/choices" },
+            "otherField": { "type": ["boolean", "null"] },
+            "defaultSelection": { "oneOf": [{ "$ref": "#/$defs/choice" }, { "type": "null" }] }
+          },
+          "anyOf": [
+            { "properties": { "textChoices": { "minItems": 1 } } },
+            { "required": ["otherField"], "properties": { "otherField": { "const": true } } }
+          ]
+        },
+        {
+          "required": ["textChoices"],
+          "properties": {
+            "type": { "const": "multiple_auto_complete" },
+            "textChoices": { "$ref": "#/$defs/choices" },
+            "otherField": { "type": ["boolean", "null"] },
+            "suggestions": { "oneOf": [{ "$ref": "#/$defs/choices" }, { "type": "null" }] },
+            "defaultSelection": { "oneOf": [{ "$ref": "#/$defs/choices" }, { "type": "null" }] }
+          },
+          "anyOf": [
+            { "properties": { "textChoices": { "minItems": 1 } } },
+            { "required": ["otherField"], "properties": { "otherField": { "const": true } } },
+            { "required": ["suggestions"], "properties": { "suggestions": { "type": "array", "minItems": 1 } } }
+          ]
+        }
+      ]
+    }
+  }
+}

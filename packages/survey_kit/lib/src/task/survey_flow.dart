@@ -15,9 +15,11 @@ class SurveyFlow extends SurveyDefinition {
   final Map<String, NavigationRule> _navigationRules;
 
   final bool hasExplicitId;
+  final String? version;
 
   SurveyFlow({
     String? id,
+    this.version,
     List<Step> steps = const [],
     Step? initialStep,
     Map<String, NavigationRule>? navigationRules,
@@ -85,6 +87,7 @@ class SurveyFlow extends SurveyDefinition {
 
     return SurveyFlow(
       id: json['id'] as String,
+      version: json['version'] as String?,
       steps: json['steps'] != null
           ? (json['steps'] as List)
                 .map(
@@ -104,6 +107,7 @@ class SurveyFlow extends SurveyDefinition {
   @override
   Map<String, dynamic> toJson() => <String, dynamic>{
     'id': id,
+    if (version != null) 'version': version,
     'type': type,
     'steps': steps.map((step) => step.toJson()).toList(),
     'initialStep': initialStep?.toJson(),

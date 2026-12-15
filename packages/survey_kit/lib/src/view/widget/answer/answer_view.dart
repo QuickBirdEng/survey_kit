@@ -101,6 +101,7 @@ class _AnswerViewState extends State<AnswerView> {
     _receivedResult = true;
     _stepResult = _result(result);
     _validate();
+    widget.onAnswerChanged?.call(_fieldIsValid ? _stepResult! : _result(null));
   }
 
   void _validate() {
@@ -154,7 +155,6 @@ class _AnswerViewState extends State<AnswerView> {
       _failed = failed;
       _customError = error;
     });
-    widget.onAnswerChanged?.call(_isValid ? _stepResult! : _result(null));
   }
 
   String? _validationError(BuildContext context) {

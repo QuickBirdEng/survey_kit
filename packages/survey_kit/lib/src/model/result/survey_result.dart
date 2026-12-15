@@ -15,6 +15,9 @@ class SurveyResult {
   /// this result.
   final String id;
 
+  @JsonKey(includeIfNull: false)
+  final String? version;
+
   /// The time the survey was started.
   final DateTime startTime;
 
@@ -29,6 +32,7 @@ class SurveyResult {
 
   const SurveyResult({
     required this.id,
+    this.version,
     required this.startTime,
     required this.endTime,
     required this.finishReason,
@@ -46,6 +50,7 @@ class SurveyResult {
       other is SurveyResult &&
           runtimeType == other.runtimeType &&
           id == other.id &&
+          version == other.version &&
           startTime == other.startTime &&
           endTime == other.endTime &&
           finishReason == other.finishReason &&
@@ -54,6 +59,7 @@ class SurveyResult {
   @override
   int get hashCode => Object.hash(
     id,
+    version,
     startTime,
     endTime,
     finishReason,

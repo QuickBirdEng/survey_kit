@@ -23,13 +23,43 @@ class NavigableTaskNavigator extends TaskNavigator {
     required List<StepResult> previousResults,
     StepResult? questionResult,
   }) {
-    record(step);
     final flowTask = task as SurveyFlow;
     final rule = flowTask.getRuleByStepIdentifier(step.id);
-    if (rule == null) {
-      return nextInList(step);
+    final target = rule == null
+        ? nextInList(step)
+        : _stepForTarget(step, rule.resolve(previousResults, questionResult));
+    final next = _visibleStep(target, previousResults, questionResult);
+    record(step);
+    return next;
+  }
+
+  Step? _visibleStep(
+    Step? target,
+    List<StepResult> results,
+    StepResult? current,
+  ) {
+    var candidate = target;
+    if (candidate == null || candidate.visibleWhen == null) return candidate;
+    final byId = {
+      for (final result in results) result.id: result,
+      if (current != null) current.id: current,
+    };
+    var index = currentStepIndex(candidate);
+    while (candidate != null) {
+      final conditions = candidate.visibleWhen;
+      if (conditions == null ||
+          conditions.entries.every(
+            (condition) => ConditionalNavigationRule.matchesAny(
+              byId[condition.key],
+              condition.value,
+            ),
+          )) {
+        return candidate;
+      }
+      index++;
+      candidate = index < task.steps.length ? task.steps[index] : null;
     }
-    return _stepForTarget(step, rule.resolve(previousResults, questionResult));
+    return null;
   }
 
   @override
@@ -73,13 +103,11 @@ class NavigableTaskNavigator extends TaskNavigator {
   Step? firstStep() {
     final previousStep = peekHistory();
     if (previousStep == null) {
-      if (task.initialStep != null) {
-        return task.initialStep;
-      }
-      if (task.steps.isEmpty) {
-        return null;
-      }
-      return task.steps.first;
+      return _visibleStep(
+        task.initialStep ?? task.steps.firstOrNull,
+        const [],
+        null,
+      );
     }
     return nextStep(
       step: previousStep,

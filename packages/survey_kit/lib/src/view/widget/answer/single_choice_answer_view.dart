@@ -37,9 +37,12 @@ class _SingleChoiceAnswerViewState extends State<SingleChoiceAnswerView>
       throw Exception('SingleSelectAnswer is null');
     }
     _singleChoiceAnswerFormat = answer as SingleChoiceAnswerFormat<TextChoice>;
-    _selectedChoice = widget.result == null
-        ? _singleChoiceAnswerFormat.defaultSelection
-        : widget.result!.result as TextChoice?;
+    _selectedChoice = selectedOption(
+      _singleChoiceAnswerFormat.choices,
+      widget.result == null
+          ? _singleChoiceAnswerFormat.defaultSelection
+          : widget.result!.result as TextChoice?,
+    );
     initValidation(_selectedChoice);
   }
 

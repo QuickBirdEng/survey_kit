@@ -16,10 +16,15 @@ Step _$StepFromJson(Map<String, dynamic> json) => Step(
       ? null
       : AnswerFormat.fromJson(json['answerFormat'] as Map<String, dynamic>),
   buttonText: json['buttonText'] as String?,
+  visibleWhen: (json['visibleWhen'] as Map<String, dynamic>?)?.map(
+    (k, e) =>
+        MapEntry(k, (e as List<dynamic>).map((e) => e as String).toList()),
+  ),
 );
 
 Map<String, dynamic> _$StepToJson(Step instance) => <String, dynamic>{
   'id': instance.id,
+  'visibleWhen': ?instance.visibleWhen,
   'isMandatory': instance.isMandatory,
   'answerFormat': instance.answerFormat?.toJson(),
   'buttonText': instance.buttonText,

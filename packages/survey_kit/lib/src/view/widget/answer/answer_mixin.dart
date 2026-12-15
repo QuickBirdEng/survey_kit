@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:survey_kit/src/model/answer/text_choice.dart';
 import 'package:survey_kit/src/view/widget/question_answer.dart';
 
 /// A [State] mixin for answer view widgets. Connects the answer view to the
@@ -32,4 +33,17 @@ mixin AnswerMixin<T extends StatefulWidget, R> on State<T> {
   set onStepResultChanged(R? stepResult) {
     QuestionAnswer.of(context).onResultChanged(stepResult);
   }
+}
+
+TextChoice? selectedOption(Iterable<TextChoice> choices, TextChoice? selected) {
+  if (selected == null) return null;
+  final byId = choices.where((option) => option.id == selected.id);
+  if (byId.isNotEmpty) return byId.singleOrNull;
+  return choices
+      .where(
+        (option) => selected.value != null
+            ? option.value == selected.value
+            : option.text == selected.text,
+      )
+      .singleOrNull;
 }
