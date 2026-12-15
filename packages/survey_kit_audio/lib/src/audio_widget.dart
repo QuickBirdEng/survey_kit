@@ -17,6 +17,7 @@ class AudioWidget extends StatefulWidget {
 
 class _AudioWidgetState extends State<AudioWidget> {
   AudioPlayer? _player;
+  ModalRoute<dynamic>? _route;
   final List<StreamSubscription<Object?>> _subscriptions = [];
   bool _isLoading = true;
 
@@ -24,6 +25,13 @@ class _AudioWidgetState extends State<AudioWidget> {
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _route = ModalRoute.of(context);
+    _pauseIfHidden();
   }
 
   @override
@@ -65,11 +73,16 @@ class _AudioWidgetState extends State<AudioWidget> {
       }
 
       _subscriptions
-        ..add(player.playerStateStream.listen(refresh))
+        ..add(
+          player.playerStateStream.listen((state) {
+            _pauseIfHidden();
+            refresh(state);
+          }),
+        )
         ..add(player.durationStream.listen(refresh))
         ..add(player.positionStream.listen(refresh));
       setState(() => _isLoading = false);
-      if (widget.audioContent.autoPlay) {
+      if (widget.audioContent.autoPlay && _route?.isCurrent != false) {
         await player.play();
       }
     } catch (error, stackTrace) {
@@ -95,18 +108,28 @@ class _AudioWidgetState extends State<AudioWidget> {
     );
   }
 
+  void _pauseIfHidden() {
+    final player = _player;
+    if (player != null && player.playing && _route?.isCurrent == false) {
+      unawaited(
+        player.pause().catchError((Object error, StackTrace stackTrace) {
+          _fail(player, error, stackTrace);
+        }),
+      );
+    }
+  }
+
   Future<void> _togglePlayback(AudioPlayer player) async {
     try {
       if (player.processingState == ProcessingState.completed) {
         await player.seek(Duration.zero);
-        if (player != _player) {
-          return;
-        }
       } else if (player.playing) {
         await player.pause();
         return;
       }
-      await player.play();
+      if (player == _player && _route?.isCurrent != false) {
+        await player.play();
+      }
     } catch (error, stackTrace) {
       _fail(player, error, stackTrace);
     }

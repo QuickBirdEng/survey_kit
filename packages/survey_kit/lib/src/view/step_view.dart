@@ -23,7 +23,7 @@ class _StepViewState extends State<StepView> {
     final surveyController =
         widget.controller ?? SurveyConfiguration.of(context).surveyController;
     final questionAnswer = QuestionAnswer.of(context);
-    final canContinue = questionAnswer.isValid || !widget.step.isMandatory;
+    final canContinue = questionAnswer.isValid;
 
     return ColoredBox(
       color: Theme.of(context).colorScheme.surface,
@@ -80,6 +80,7 @@ class _StepContent extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (answerView != null) answerView,
+            const AnswerValidationStatus(),
             const SizedBox(height: 32),
             _NextButton(buttonText: step.buttonText, onPressed: onNext),
           ],

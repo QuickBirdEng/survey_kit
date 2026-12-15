@@ -31,8 +31,8 @@ Map<String, dynamic> _$MultipleChoiceAutoCompleteAnswerFormatToJson(
 ) => <String, dynamic>{
   'question': instance.question,
   'type': instance.answerType,
-  'textChoices': instance.choices,
-  'defaultSelection': instance.defaultSelection,
-  'suggestions': instance.suggestions,
+  'textChoices': instance.choices.map((e) => e.toJson()).toList(),
+  'defaultSelection': instance.defaultSelection.map((e) => e.toJson()).toList(),
+  'suggestions': instance.suggestions.map((e) => e.toJson()).toList(),
   'otherField': instance.otherField,
 };

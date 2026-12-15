@@ -40,7 +40,9 @@ class _MultipleChoiceAnswerView extends State<MultipleChoiceAnswerView>
     _multipleChoiceAnswer = answer as MultipleChoiceAnswerFormat<TextChoice>;
     final defaultSelection = _multipleChoiceAnswer.defaultSelection;
     _selectedChoices = List.of(
-      widget.result?.result as List<TextChoice>? ?? [?defaultSelection],
+      widget.result == null
+          ? [?defaultSelection]
+          : widget.result!.result as List<TextChoice>? ?? const [],
     );
     initValidation(_selectedChoices);
   }

@@ -1,3 +1,4 @@
+import 'package:meta/meta.dart';
 import 'package:survey_kit/src/model/answer/boolean_answer_format.dart';
 import 'package:survey_kit/src/model/answer/multi_double.dart';
 import 'package:survey_kit/src/model/answer/text_choice.dart';
@@ -159,14 +160,12 @@ class StepResultCodec {
   /// Decodes [json] with the codec registered for [type]. Returns [json]
   /// unchanged when [type] is null or unknown.
   static Object? decodeValue(String? type, Object? json) {
-    if (type == null || json == null) {
-      return json;
-    }
-    for (final codec in _codecs) {
-      if (codec.type == type) {
-        return codec.decode(json);
-      }
-    }
-    return json;
+    final codec = lookup(type);
+    return codec == null || json == null ? json : codec.decode(json);
   }
+
+  @internal
+  static StepResultCodec? lookup(String? type) => type == null
+      ? null
+      : _codecs.where((codec) => codec.type == type).firstOrNull;
 }

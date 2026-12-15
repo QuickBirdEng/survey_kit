@@ -46,7 +46,11 @@ class _TextAnswerViewState extends State<TextAnswerView>
       return !widget.questionStep.isMandatory;
     }
     final validationRegEx = _textAnswerFormat.validationRegEx;
-    return validationRegEx == null || RegExp(validationRegEx).hasMatch(text);
+    try {
+      return validationRegEx == null || RegExp(validationRegEx).hasMatch(text);
+    } on FormatException {
+      return false;
+    }
   }
 
   @override

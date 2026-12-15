@@ -40,8 +40,9 @@ class _MultipleDoubleAnswerViewState extends State<MultipleDoubleAnswerView>
     }
     _multipleDoubleAnswer = answer as MultipleDoubleAnswerFormat;
     final initialValues =
-        widget.result?.result as List<MultiDouble>? ??
-        _multipleDoubleAnswer.defaultValues ??
+        (widget.result == null
+            ? _multipleDoubleAnswer.defaultValues
+            : widget.result!.result as List<MultiDouble>?) ??
         const [];
     _values = _multipleDoubleAnswer.hints.map((hint) {
       for (final initialValue in initialValues) {
@@ -66,7 +67,8 @@ class _MultipleDoubleAnswerViewState extends State<MultipleDoubleAnswerView>
   }
 
   List<MultiDouble>? _currentResult() {
-    if (_values.any((value) => value == null)) {
+    if (_values.isEmpty ||
+        _values.any((value) => value == null || !value.isFinite)) {
       return null;
     }
     return [
@@ -85,7 +87,9 @@ class _MultipleDoubleAnswerViewState extends State<MultipleDoubleAnswerView>
 
   @override
   bool isValid(List<MultiDouble>? result) {
-    return !widget.questionStep.isMandatory || result != null;
+    return result != null ||
+        (!widget.questionStep.isMandatory &&
+            _controllers.every((controller) => controller.text.trim().isEmpty));
   }
 
   @override

@@ -14,12 +14,15 @@ class SurveyFlow extends SurveyDefinition {
 
   final Map<String, NavigationRule> _navigationRules;
 
+  final bool hasExplicitId;
+
   SurveyFlow({
     String? id,
     List<Step> steps = const [],
     Step? initialStep,
     Map<String, NavigationRule>? navigationRules,
-  }) : _navigationRules = Map.of(navigationRules ?? const {}),
+  }) : hasExplicitId = id != null,
+       _navigationRules = Map.of(navigationRules ?? const {}),
        super(id: id, steps: steps, initialStep: initialStep);
 
   /// An unmodifiable view mapping a step ID to the [NavigationRule] that

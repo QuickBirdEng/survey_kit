@@ -36,8 +36,9 @@ class _DateAnswerViewState extends State<DateAnswerView>
   void initState() {
     super.initState();
     _dateAnswerFormat = widget.questionStep.answerFormat! as DateAnswerFormat;
-    final initialAnswer =
-        widget.result?.result as DateTime? ?? _dateAnswerFormat.defaultDate;
+    final initialAnswer = widget.result == null
+        ? _dateAnswerFormat.defaultDate
+        : widget.result!.result as DateTime?;
     final today = DateUtils.dateOnly(DateTime.now());
     _firstDate = _dateAnswerFormat.minDate ?? DateTime.utc(1900);
     _lastDate =

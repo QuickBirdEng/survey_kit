@@ -46,9 +46,11 @@ class _TimeAnswerViewState extends State<TimeAnswerView>
     _timeAnswerFormat = answer as TimeAnswerFormat;
 
     final defaultTime = _timeAnswerFormat.defaultValue;
-    final initialAnswer =
-        widget.result?.result as TimeResult? ??
-        (defaultTime == null ? null : TimeResult(timeOfDay: defaultTime));
+    final initialAnswer = widget.result != null
+        ? widget.result!.result as TimeResult?
+        : defaultTime == null
+        ? null
+        : TimeResult(timeOfDay: defaultTime);
     _initialValue = initialAnswer ?? TimeResult(timeOfDay: TimeOfDay.now());
     initValidation(initialAnswer);
   }

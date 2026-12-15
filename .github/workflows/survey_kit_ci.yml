@@ -6,6 +6,24 @@ on:
   pull_request:
 
 jobs:
+  minimum-flutter:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - flutter: '3.35.0'
+            plugins: audio
+          - flutter: '3.44.0'
+            plugins: video lottie
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ matrix.flutter }}
+          cache: true
+      - name: Test an external consumer
+        run: bash tool/check_minimum_flutter.sh ${{ matrix.plugins }}
+
   build:
     runs-on: ubuntu-latest
 

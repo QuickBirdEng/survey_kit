@@ -29,6 +29,8 @@ class StepResult<T> {
   /// Optional semantic tag for the result value.
   final String? valueIdentifier;
 
+  final String? _unknownResultType;
+
   const StepResult({
     required this.id,
     required this.result,
@@ -36,7 +38,17 @@ class StepResult<T> {
     required this.endTime,
     required this.step,
     this.valueIdentifier,
-  });
+  }) : _unknownResultType = null;
+
+  const StepResult._decoded({
+    required this.id,
+    required this.result,
+    required this.startTime,
+    required this.endTime,
+    required this.step,
+    required this.valueIdentifier,
+    required String? unknownResultType,
+  }) : _unknownResultType = unknownResultType;
 
   /// Creates a [StepResult] that wraps another result as its value.
   /// Used when aggregating nested results.
@@ -56,14 +68,18 @@ class StepResult<T> {
   factory StepResult.fromJson(Map<String, dynamic> json) {
     const dateTimeConverter = CustomDateTimeConverter();
     final step = Step.fromJson(json['step'] as Map<String, dynamic>);
-    final decoded = StepResultCodec.decodeValue(
-      json['resultType'] as String?,
-      json['result'],
-    );
-    return StepResult<T>(
+    final type = json['resultType'] as String?;
+    final codec = StepResultCodec.lookup(type);
+    final raw = json['result'];
+    final unknown = type != null && codec == null;
+    final decoded = codec == null || raw == null ? raw : codec.decode(raw);
+    return StepResult<T>._decoded(
+      unknownResultType: unknown ? type : null,
       id: json['id'] as String,
       step: step,
-      result: _numberForAnswerFormat(decoded, step.answerFormat) as T?,
+      result:
+          (unknown ? raw : _numberForAnswerFormat(decoded, step.answerFormat))
+              as T?,
       startTime: dateTimeConverter.fromJson(json['startTime'] as String),
       endTime: dateTimeConverter.fromJson(json['endTime'] as String),
       valueIdentifier: json['valueIdentifier'] as String?,
@@ -94,7 +110,9 @@ class StepResult<T> {
   /// `resultType`.
   Map<String, dynamic> toJson() {
     const dateTimeConverter = CustomDateTimeConverter();
-    final encoded = StepResultCodec.encodeValue(result);
+    final encoded = _unknownResultType == null
+        ? StepResultCodec.encodeValue(result)
+        : (type: _unknownResultType, value: result);
     return <String, dynamic>{
       'id': id,
       'step': step.toJson(),
@@ -107,8 +125,15 @@ class StepResult<T> {
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, step, _resultHash, startTime, endTime, valueIdentifier);
+  int get hashCode => Object.hash(
+    id,
+    step,
+    _resultHash,
+    startTime,
+    endTime,
+    valueIdentifier,
+    _unknownResultType,
+  );
 
   Object? get _resultHash {
     final value = result;
@@ -124,7 +149,8 @@ class StepResult<T> {
             _resultEquals(result, other.result) &&
             startTime == other.startTime &&
             endTime == other.endTime &&
-            valueIdentifier == other.valueIdentifier;
+            valueIdentifier == other.valueIdentifier &&
+            _unknownResultType == other._unknownResultType;
   }
 
   static bool _resultEquals(Object? a, Object? b) {

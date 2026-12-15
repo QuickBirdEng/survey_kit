@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:chewie/chewie.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Step;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:survey_kit/survey_kit.dart';
@@ -146,17 +146,105 @@ void main() {
     await expectDisposed(tester, [0, 1]);
   });
 
+  testWidgets('compact video sizes fit during loading, failure and retry', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: VideoWidget(
+            videoContent: VideoContent(
+              url: content.url,
+              height: 80,
+              width: 240,
+            ),
+          ),
+        ),
+      ),
+    );
+    final player = find.byType(SurveyKitVideoPlayer);
+    expect(tester.getSize(player).height, lessThanOrEqualTo(80));
+    platform.events.single.addError(
+      PlatformException(code: 'VideoError', message: 'Unavailable'),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isA<PlatformException>());
+    expect(tester.getSize(player).height, lessThanOrEqualTo(80));
+    await tester.tap(find.byTooltip('Retry video'));
+    await tester.pump();
+    platform.initialize();
+    await tester.pump();
+    await tester.pump();
+    expect(find.byType(Chewie), findsOneWidget);
+    expect(tester.getSize(player).height, lessThanOrEqualTo(80));
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await expectDisposed(tester, [0, 1]);
+  });
+
+  for (final loading in [false, true]) {
+    testWidgets(
+      'leaving a ${loading ? 'loading' : 'playing'} video prevents hidden playback',
+      (tester) async {
+        final controller = SurveyController();
+        await tester.pumpWidget(
+          MaterialApp(
+            home: SurveyKit(
+              surveyController: controller,
+              task: SurveyFlow(
+                steps: [
+                  Step(
+                    content: const [
+                      VideoContent(
+                        url: 'https://example.com/clip.mp4',
+                        autoPlay: true,
+                      ),
+                    ],
+                  ),
+                  Step(content: const [TextContent(text: 'Target')]),
+                ],
+              ),
+              registries: [SurveyKitVideo()],
+              onResult: (_) {},
+            ),
+          ),
+        );
+        await tester.pump();
+        if (!loading) {
+          platform.initialize();
+          await tester.pump();
+          await tester.pump();
+          expect(platform.playback.last, 'play');
+        }
+        controller.next();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(find.text('Target'), findsOneWidget);
+        if (loading) {
+          platform.initialize();
+          await tester.pump();
+          await tester.pump();
+        }
+        expect(platform.playback.last, 'pause');
+        controller.stepBack();
+        await tester.pumpAndSettle();
+        expect(find.byType(Chewie), findsOneWidget);
+        expect(
+          platform.playback.where((command) => command == 'play'),
+          hasLength(loading ? 0 : 1),
+        );
+        expect(platform.playback.last, 'pause');
+        await tester.pumpWidget(const SizedBox.shrink());
+        await expectDisposed(tester, [0]);
+      },
+    );
+  }
+
   testWidgets(
     'video playback errors release the active player and allow retry',
     (tester) async {
       await tester.pumpWidget(screen(content.url));
-      platform.events.single.add(
-        VideoEvent(
-          eventType: VideoEventType.initialized,
-          duration: const Duration(seconds: 4),
-          size: const Size(640, 360),
-        ),
-      );
+      platform.initialize();
       await tester.pump();
       await tester.pump();
       expect(find.byType(Chewie), findsOneWidget);
@@ -176,6 +264,17 @@ class _VideoPlatform extends VideoPlayerPlatform {
   final urls = <String?>[];
   final events = <StreamController<VideoEvent>>[];
   final disposed = <int>[];
+  final playback = <String>[];
+
+  void initialize() {
+    events.last.add(
+      VideoEvent(
+        eventType: VideoEventType.initialized,
+        duration: const Duration(seconds: 4),
+        size: const Size(640, 360),
+      ),
+    );
+  }
 
   @override
   Future<void> init() async {}
@@ -197,7 +296,20 @@ class _VideoPlatform extends VideoPlayerPlatform {
   Future<void> setVolume(int playerId, double volume) async {}
 
   @override
-  Future<void> pause(int playerId) async {}
+  Future<void> pause(int playerId) async {
+    playback.add('pause');
+  }
+
+  @override
+  Future<void> play(int playerId) async {
+    playback.add('play');
+  }
+
+  @override
+  Future<void> setPlaybackSpeed(int playerId, double speed) async {}
+
+  @override
+  Future<Duration> getPosition(int playerId) async => Duration.zero;
 
   @override
   Widget buildViewWithOptions(VideoViewOptions options) => const SizedBox();

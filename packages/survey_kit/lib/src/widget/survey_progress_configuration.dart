@@ -1,4 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:survey_kit/src/presenter/survey_state.dart';
+
+typedef SurveyProgressResolver =
+    ({int current, int total}) Function(
+      PresentingSurveyState state,
+      List<String> visitedStepIds,
+    );
 
 /// Configuration for the progress bar displayed in the survey app bar.
 /// Control visibility, color, size, and whether a textual label is shown.
@@ -34,7 +41,18 @@ class SurveyProgressConfiguration {
   /// BorderRadius.circular(14.0)
   final BorderRadius? borderRadius;
 
+  final SurveyProgressResolver? resolveProgress;
+
+  static ({int current, int total}) byVisitedSteps(
+    PresentingSurveyState state,
+    List<String> visitedStepIds,
+  ) => (
+    current: visitedStepIds.length,
+    total: visitedStepIds.length + state.stepCount - state.currentStepIndex - 1,
+  );
+
   SurveyProgressConfiguration({
+    this.resolveProgress,
     this.showProgressbar = true,
     this.progressbarColor,
     this.height = 6.0,

@@ -34,9 +34,9 @@ class _DoubleAnswerViewState extends State<DoubleAnswerView>
       throw Exception('DoubleAnswerFormat is null');
     }
     _doubleAnswerFormat = answer as DoubleAnswerFormat;
-    final initialValue =
-        (widget.result?.result as num?)?.toDouble() ??
-        _doubleAnswerFormat.defaultValue;
+    final initialValue = widget.result == null
+        ? _doubleAnswerFormat.defaultValue
+        : (widget.result!.result as num?)?.toDouble();
     _controller = TextEditingController(text: initialValue?.toString() ?? '');
     initValidation(initialValue);
   }
@@ -49,7 +49,8 @@ class _DoubleAnswerViewState extends State<DoubleAnswerView>
 
   @override
   bool isValid(double? result) {
-    return !widget.questionStep.isMandatory || result != null;
+    return result?.isFinite ??
+        (!widget.questionStep.isMandatory && _controller.text.trim().isEmpty);
   }
 
   @override

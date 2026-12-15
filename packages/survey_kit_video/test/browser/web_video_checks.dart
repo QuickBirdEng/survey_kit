@@ -1,6 +1,7 @@
 @TestOn('chrome')
 library;
 
+import 'dart:js_interop';
 import 'dart:ui_web' as ui_web;
 
 import 'package:flutter/material.dart';
@@ -8,6 +9,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:survey_kit_video/survey_kit_video.dart';
 import 'package:web/web.dart' as web;
+
+extension type _VideoSpy(JSObject _) {
+  external JSFunction get pause;
+  external set pause(JSFunction callback);
+}
 
 class _VideoRegistry extends ui_web.PlatformViewRegistry {
   final _elements = <int, web.Element>{};
@@ -82,6 +88,42 @@ void main() {
       expect(find.byType(HtmlElementView), findsOneWidget);
     },
   );
+
+  testWidgets('covering the video pauses it and cancels pending autoplay', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(body: WebVideoPlayer(firstUrl, autoplay: true)),
+      ),
+    );
+    await tester.pump();
+    final video = registry.video;
+    var pauses = 0;
+    final spy = _VideoSpy(video);
+    final original = spy.pause;
+    spy.pause = (() {
+      pauses++;
+      original.callAsFunction(video);
+    }).toJS;
+    addTearDown(() => spy.pause = original);
+    expect(video.autoplay, isTrue);
+    final navigator = Navigator.of(tester.element(find.byType(WebVideoPlayer)))
+      ..push<void>(MaterialPageRoute(builder: (_) => const Scaffold()));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(video.autoplay, isFalse);
+    expect(pauses, isPositive);
+    final beforeLatePlay = pauses;
+    video
+      ..dispatchEvent(web.Event('loadedmetadata'))
+      ..dispatchEvent(web.Event('play'));
+    expect(pauses, greaterThan(beforeLatePlay));
+    navigator.pop();
+    await tester.pumpAndSettle();
+    expect(registry.video, same(video));
+    expect(video.autoplay, isFalse);
+  });
 
   testWidgets('retry creates a fresh video and disposal releases the source', (
     tester,

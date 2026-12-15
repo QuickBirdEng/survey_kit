@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Step;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:just_audio/just_audio.dart';
@@ -15,6 +15,7 @@ void main() {
   late List<Completer<void>> loads;
   late List<String> disposed;
   late List<String> ids;
+  late List<String> playback;
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
 
@@ -41,6 +42,7 @@ void main() {
     loads = [];
     disposed = [];
     ids = [];
+    playback = [];
     messenger.setMockMethodCallHandler(
       const MethodChannel('$channel.methods'),
       (call) async {
@@ -62,6 +64,8 @@ void main() {
                 loads.add(load);
                 await load.future;
                 await sendEvent(id, ProcessingState.ready);
+              } else if (method.method == 'play' || method.method == 'pause') {
+                playback.add(method.method);
               } else if (method.method == 'seek') {
                 throw PlatformException(
                   code: 'SeekError',
@@ -199,6 +203,72 @@ void main() {
     expect(disposed.toSet(), hasLength(2));
     expect(tester.takeException(), isNull);
   });
+
+  for (final loading in [false, true]) {
+    testWidgets(
+      'branching away from ${loading ? 'loading' : 'playing'} audio keeps it paused',
+      (tester) async {
+        final controller = SurveyController();
+        await tester.pumpWidget(
+          MaterialApp(
+            home: SurveyKit(
+              surveyController: controller,
+              task: SurveyFlow(
+                steps: [
+                  Step(
+                    id: 'clip',
+                    content: const [
+                      AudioContent(
+                        url: 'https://example.com/clip.mp3',
+                        autoPlay: true,
+                      ),
+                    ],
+                  ),
+                  Step(id: 'skip', content: const []),
+                  Step(
+                    id: 'target',
+                    content: const [TextContent(text: 'Target')],
+                  ),
+                ],
+                navigationRules: {'clip': DirectNavigationRule('target')},
+              ),
+              registries: [SurveyKitAudio()],
+              onResult: (_) {},
+            ),
+          ),
+        );
+        await _pumpUntil(tester, () => loads.isNotEmpty);
+        if (!loading) {
+          loads.single.complete();
+          await _pumpUntil(tester, () => playback.contains('play'));
+          expect(find.byTooltip('Pause audio'), findsOneWidget);
+        }
+        controller.next();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(find.text('Target'), findsOneWidget);
+        if (loading) {
+          loads.single.complete();
+        } else {
+          await _pumpUntil(tester, () => playback.contains('pause'));
+        }
+        await _pumpUntil(
+          tester,
+          () => find
+              .byTooltip('Play audio', skipOffstage: false)
+              .evaluate()
+              .isNotEmpty,
+        );
+        controller.stepBack();
+        await tester.pumpAndSettle();
+        expect(find.byTooltip('Play audio'), findsOneWidget);
+        expect(playback, loading ? isEmpty : ['play', 'pause']);
+        expect(ids, hasLength(1));
+        await tester.pumpWidget(const SizedBox.shrink());
+        await _pumpUntil(tester, () => disposed.isNotEmpty);
+      },
+    );
+  }
 
   testWidgets('a failed seek releases the player and offers retry', (
     tester,
