@@ -25,7 +25,7 @@ melos:
       description: Check formatting across the workspace.
 
     generate:
-      exec: dart run build_runner build -d
+      exec: dart run build_runner build
       packageFilters:
         dependsOn: build_runner
       description: Run `build_runner` in all packages that use it.

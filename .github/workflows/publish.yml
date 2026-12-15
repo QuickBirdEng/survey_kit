@@ -19,7 +19,7 @@ jobs:
       id-token: write
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - uses: dart-lang/setup-dart@v1
 
@@ -36,7 +36,7 @@ jobs:
 
       - name: Verify Generated Code
         run: |
-          dart run melos exec --depends-on=build_runner -- dart run build_runner build -d
+          dart run melos exec --depends-on=build_runner -- dart run build_runner build
           git diff --exit-code
 
       - name: Analyze
