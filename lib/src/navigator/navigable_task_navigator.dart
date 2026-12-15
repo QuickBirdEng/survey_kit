@@ -67,7 +67,7 @@ class NavigableTaskNavigator extends TaskNavigator {
   Step? firstStep() {
     final previousStep = peekHistory();
     return previousStep == null
-        ? task.initalStep ?? task.steps.first
+        ? task.initalStep ?? task.steps.firstOrNull
         : nextStep(
             step: previousStep,
             previousResults: [],

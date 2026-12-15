@@ -149,13 +149,18 @@ class _SurveyPageState extends State<SurveyPage>
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => SurveyStateProvider.of(context).onEvent(StartSurvey()),
-    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        SurveyStateProvider.of(context).onEvent(StartSurvey());
+      }
+    });
   }
 
   @override
   Widget build(BuildContext context) {
+    if (SurveyStateProvider.of(context).state is SurveyResultState) {
+      return const SizedBox.shrink();
+    }
     return Scaffold(
       backgroundColor: widget.backgroundColor,
       appBar: widget.appBar ?? const SurveyAppBar(),

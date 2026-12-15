@@ -21,14 +21,21 @@ class OrderedTaskNavigator extends TaskNavigator {
     final currentIndex = task.steps.indexWhere(
       (element) => element.id == step.id,
     );
-    return (currentIndex - 1 < 0) ? null : task.steps[currentIndex - 1];
+    if (currentIndex <= 0) {
+      return null;
+    }
+    final previous = task.steps[currentIndex - 1];
+    if (peekHistory()?.id == previous.id) {
+      history.removeLast();
+    }
+    return previous;
   }
 
   @override
   Step? firstStep() {
     final previousStep = peekHistory();
     return previousStep == null
-        ? task.initalStep ?? task.steps.first
+        ? task.initalStep ?? task.steps.firstOrNull
         : nextInList(previousStep);
   }
 }

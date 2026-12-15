@@ -12,42 +12,50 @@ class SurveyAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
-    final surveyController =
-        controller ?? SurveyConfiguration.of(context).surveyController;
-    final surveyStream = SurveyStateProvider.of(
-      context,
-    ).surveyStateStream.stream;
+    final configuration = SurveyConfiguration.of(context);
+    final surveyController = controller ?? configuration.surveyController;
+    final state = SurveyStateProvider.of(context).state;
+    final cancel = configuration.localizations?['cancel'] ?? 'Cancel';
+    void close() => surveyController.closeSurvey(context: context);
 
-    final cancelButton = TextButton(
-      child: Text(
-        SurveyConfiguration.of(context).localizations?['cancel'] ?? 'Cancel',
-        style: TextStyle(color: Theme.of(context).primaryColor),
+    return LayoutBuilder(
+      builder: (context, constraints) => AppBar(
+        elevation: 0,
+        excludeHeaderSemantics: true,
+        leading:
+            state is PresentingSurveyState &&
+                configuration.taskNavigator.hasPreviousStep()
+            ? BackButton(
+                onPressed: () => surveyController.stepBack(context: context),
+              )
+            : const SizedBox.shrink(),
+        title: const SurveyProgress(),
+        actions: [
+          if (MediaQuery.textScalerOf(context).scale(14) > 22 ||
+              constraints.maxWidth < 280)
+            IconButton(
+              icon: const Icon(Icons.close),
+              tooltip: cancel,
+              onPressed: close,
+            )
+          else
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: constraints.maxWidth * 0.4),
+              child: TextButton(
+                onPressed: close,
+                child: Text(
+                  cancel,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: Theme.of(context).primaryColor),
+                ),
+              ),
+            ),
+        ],
       ),
-      onPressed: () => surveyController.closeSurvey(context: context),
-    );
-
-    final backButton = BackButton(
-      onPressed: () {
-        surveyController.stepBack(context: context);
-      },
-    );
-
-    return AppBar(
-      elevation: 0,
-      leading: StreamBuilder<SurveyState>(
-        stream: surveyStream,
-        builder: (context, snapshot) {
-          final state = snapshot.data;
-          return state is PresentingSurveyState && !state.isFirstStep
-              ? backButton
-              : const SizedBox.shrink();
-        },
-      ),
-      title: const SurveyProgress(),
-      actions: [cancelButton],
     );
   }
 
   @override
-  Size get preferredSize => const Size(double.infinity, 40);
+  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
 }
