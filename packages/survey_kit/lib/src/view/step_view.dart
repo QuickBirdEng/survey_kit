@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart' hide Step;
 import 'package:survey_kit/survey_kit.dart';
 
@@ -31,24 +29,23 @@ class _StepViewState extends State<StepView> {
       color: Theme.of(context).colorScheme.surface,
       child: SafeArea(
         child: LayoutBuilder(
-          builder: (context, constraints) => Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 24),
-            child: SingleChildScrollView(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  minHeight: math.max(0, constraints.maxHeight - 60),
+          builder: (context, constraints) => SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: constraints.maxHeight),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 24,
                 ),
-                child: IntrinsicHeight(
-                  child: _StepContent(
-                    step: widget.step,
-                    answerView: widget.answerView,
-                    onNext: canContinue
-                        ? () => surveyController.next(
-                            context: context,
-                            stepResult: questionAnswer.stepResult,
-                          )
-                        : null,
-                  ),
+                child: _StepContent(
+                  step: widget.step,
+                  answerView: widget.answerView,
+                  onNext: canContinue
+                      ? () => surveyController.next(
+                          context: context,
+                          stepResult: questionAnswer.stepResult,
+                        )
+                      : null,
                 ),
               ),
             ),
@@ -75,12 +72,18 @@ class _StepContent extends StatelessWidget {
     final answerView = this.answerView;
 
     return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Expanded(child: ContentWidget(content: step.content)),
-        if (answerView != null) answerView,
-        const SizedBox(height: 32),
-        _NextButton(buttonText: step.buttonText, onPressed: onNext),
+        const SizedBox.shrink(),
+        ContentWidget(content: step.content),
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (answerView != null) answerView,
+            const SizedBox(height: 32),
+            _NextButton(buttonText: step.buttonText, onPressed: onNext),
+          ],
+        ),
       ],
     );
   }
@@ -94,13 +97,16 @@ class _NextButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      height: 56,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(
+        minWidth: double.infinity,
+        minHeight: 56,
+      ),
       child: ElevatedButton(
         onPressed: onPressed,
         child: Text(
           buttonText ?? SurveyKitLocalizations.of(context)?.next ?? 'Next',
+          textAlign: TextAlign.center,
           style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
         ),
       ),

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart' hide Step;
 import 'package:survey_kit/src/model/answer/scale_answer_format.dart';
 import 'package:survey_kit/src/model/result/step_result.dart';
@@ -40,8 +42,9 @@ class _ScaleAnswerViewState extends State<ScaleAnswerView>
   }
 
   String _formatValue(double value) {
-    final hasFractionalStep = _scaleAnswerFormat.step % 1 != 0;
-    return hasFractionalStep ? value.toString() : value.round().toString();
+    return value == value.truncateToDouble()
+        ? value.toInt().toString()
+        : value.toString();
   }
 
   @override
@@ -52,6 +55,9 @@ class _ScaleAnswerViewState extends State<ScaleAnswerView>
     final questionText = _scaleAnswerFormat.question;
     final colorScheme = Theme.of(context).colorScheme;
     final formattedResult = _formatValue(result);
+    final range =
+        _scaleAnswerFormat.maximumValue - _scaleAnswerFormat.minimumValue;
+    final step = _scaleAnswerFormat.step;
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 14.0),
@@ -79,10 +85,7 @@ class _ScaleAnswerViewState extends State<ScaleAnswerView>
             min: _scaleAnswerFormat.minimumValue,
             max: _scaleAnswerFormat.maximumValue,
             activeColor: colorScheme.primary,
-            divisions:
-                (_scaleAnswerFormat.maximumValue -
-                    _scaleAnswerFormat.minimumValue) ~/
-                _scaleAnswerFormat.step,
+            divisions: step > 0 ? math.max(1, (range / step).round()) : null,
             label: formattedResult,
           ),
         ],
@@ -116,8 +119,14 @@ class _ScaleDescriptions extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(minimumValueDescription, style: style),
-          Text(maximumValueDescription, style: style),
+          Flexible(child: Text(minimumValueDescription, style: style)),
+          Flexible(
+            child: Text(
+              maximumValueDescription,
+              style: style,
+              textAlign: TextAlign.end,
+            ),
+          ),
         ],
       ),
     );

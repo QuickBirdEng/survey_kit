@@ -57,11 +57,15 @@ class _TextAnswerViewState extends State<TextAnswerView>
 
   @override
   Widget build(BuildContext context) {
+    final maxLines = _textAnswerFormat.maxLines ?? 1;
     return AnswerTextField(
       questionText: _textAnswerFormat.question,
       hint: _textAnswerFormat.hint,
       controller: _controller,
-      maxLines: _textAnswerFormat.maxLines ?? 1,
+      maxLines: maxLines,
+      textInputAction: maxLines > 1
+          ? TextInputAction.newline
+          : TextInputAction.next,
       padding: EdgeInsets.zero,
       onChanged: onChange,
     );

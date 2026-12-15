@@ -6,6 +6,7 @@ import 'package:survey_kit/src/model/step.dart';
 import 'package:survey_kit/src/util/measure_date_state_mixin.dart';
 import 'package:survey_kit/src/view/widget/answer/answer_mixin.dart';
 import 'package:survey_kit/src/view/widget/answer/answer_question_text.dart';
+import 'package:survey_kit/src/view/widget/question_answer.dart';
 
 class DateAnswerView extends StatefulWidget {
   /// [QuestionStep] which includes the [DateAnswerFormat]
@@ -35,13 +36,14 @@ class _DateAnswerViewState extends State<DateAnswerView>
   void initState() {
     super.initState();
     _dateAnswerFormat = widget.questionStep.answerFormat! as DateAnswerFormat;
-    _firstDate = _dateAnswerFormat.minDate ?? DateTime.utc(1900);
-    _lastDate =
-        _dateAnswerFormat.maxDate?.add(const Duration(hours: 1)) ??
-        _latest(DateTime.now(), _firstDate).add(const Duration(hours: 1));
     final initialAnswer =
         widget.result?.result as DateTime? ?? _dateAnswerFormat.defaultDate;
-    _result = _clampToRange(initialAnswer ?? DateTime.now());
+    final today = DateUtils.dateOnly(DateTime.now());
+    _firstDate = _dateAnswerFormat.minDate ?? DateTime.utc(1900);
+    _lastDate =
+        _dateAnswerFormat.maxDate ??
+        _latest(_latest(today, _firstDate), initialAnswer ?? today);
+    _result = _clampToRange(initialAnswer ?? today);
     initValidation(initialAnswer == null ? null : _result);
   }
 
@@ -51,9 +53,8 @@ class _DateAnswerViewState extends State<DateAnswerView>
     if (date.isBefore(_firstDate)) {
       return _firstDate;
     }
-    final upperBound = _dateAnswerFormat.maxDate ?? _lastDate;
-    if (date.isAfter(upperBound)) {
-      return upperBound;
+    if (date.isAfter(_lastDate)) {
+      return _lastDate;
     }
     return date;
   }
@@ -80,6 +81,17 @@ class _DateAnswerViewState extends State<DateAnswerView>
       children: [
         if (questionText != null) AnswerQuestionText(text: questionText),
         if (isIos) _iosDatePicker() else ..._materialDatePicker(context),
+        if (QuestionAnswer.of(context).stepResult?.result == null)
+          TextButton.icon(
+            icon: Icon(
+              Icons.check,
+              semanticLabel: MaterialLocalizations.of(context).okButtonLabel,
+            ),
+            label: Text(
+              MaterialLocalizations.of(context).formatMediumDate(_result),
+            ),
+            onPressed: () => onChange(_result),
+          ),
       ],
     );
   }
@@ -130,7 +142,7 @@ class _SelectedDateHeader extends StatelessWidget {
     return Container(
       color: colorScheme.primary,
       width: double.infinity,
-      height: 80.0,
+      constraints: const BoxConstraints(minHeight: 80),
       alignment: Alignment.bottomLeft,
       padding: const EdgeInsets.all(8.0),
       child: Text(

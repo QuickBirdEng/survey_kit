@@ -7,6 +7,7 @@ import 'package:survey_kit/src/model/step.dart';
 import 'package:survey_kit/src/util/measure_date_state_mixin.dart';
 import 'package:survey_kit/src/view/widget/answer/answer_mixin.dart';
 import 'package:survey_kit/src/view/widget/answer/answer_question_text.dart';
+import 'package:survey_kit/src/view/widget/question_answer.dart';
 
 class TimeAnswerView extends StatefulWidget {
   final Step questionStep;
@@ -77,10 +78,20 @@ class _TimeAnswerViewState extends State<TimeAnswerView>
           child: CupertinoDatePicker(
             mode: CupertinoDatePickerMode.time,
             initialDateTime: _initialDateTime(),
+            use24hFormat: MediaQuery.alwaysUse24HourFormatOf(context),
             onDateTimeChanged: (time) =>
                 onChange(TimeResult(timeOfDay: TimeOfDay.fromDateTime(time))),
           ),
         ),
+        if (QuestionAnswer.of(context).stepResult?.result == null)
+          TextButton.icon(
+            icon: Icon(
+              Icons.check,
+              semanticLabel: MaterialLocalizations.of(context).okButtonLabel,
+            ),
+            label: Text(_initialValue.timeOfDay.format(context)),
+            onPressed: () => onChange(_initialValue),
+          ),
       ],
     );
   }
