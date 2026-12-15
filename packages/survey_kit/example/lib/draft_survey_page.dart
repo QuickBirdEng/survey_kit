@@ -17,7 +17,7 @@ class _DraftSurveyPageState extends State<DraftSurveyPage> {
     steps: [
       Step(
         id: 'rail',
-        content: [TextContent(text: 'Are you arriving by train?')],
+        content: const [TextContent(text: 'Are you arriving by train?')],
         answerFormat: const BooleanAnswerFormat(
           positiveAnswer: 'Yes',
           negativeAnswer: 'No',
@@ -28,12 +28,12 @@ class _DraftSurveyPageState extends State<DraftSurveyPage> {
         visibleWhen: const {
           'rail': ['positive'],
         },
-        content: [TextContent(text: 'Which station?')],
+        content: const [TextContent(text: 'Which station?')],
         answerFormat: const TextAnswerFormat(),
       ),
       Step(
         id: 'notes',
-        content: [TextContent(text: 'Anything else to share?')],
+        content: const [TextContent(text: 'Anything else to share?')],
         isMandatory: false,
         answerFormat: const TextAnswerFormat(),
       ),
