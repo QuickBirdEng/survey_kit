@@ -37,7 +37,7 @@ class _StepViewState extends State<StepView> {
 
     final questionAnswer = QuestionAnswer.of(context);
 
-    return ColoredBox(
+    return Material(
       color: Theme.of(context).colorScheme.surface,
       child: SafeArea(
         child: LayoutBuilder(

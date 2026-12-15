@@ -1,13 +1,10 @@
-import 'package:collection/collection.dart';
 import 'package:flutter/material.dart' hide Step;
 import 'package:flutter/scheduler.dart';
 import 'package:survey_kit/src/model/answer/multiple_choice_auto_complete_answer_format.dart';
 import 'package:survey_kit/src/model/answer/text_choice.dart';
 import 'package:survey_kit/src/model/result/step_result.dart';
 import 'package:survey_kit/src/model/step.dart';
-import 'package:survey_kit/src/util/measure_date_state_mixin.dart';
-import 'package:survey_kit/src/view/widget/answer/answer_question_text.dart';
-import 'package:survey_kit/src/view/widget/answer/selection_list_tile.dart';
+import 'package:survey_kit/src/view/widget/answer/multiple_choice_answer_state.dart';
 
 class MultipleChoiceAutoCompleteAnswerView extends StatefulWidget {
   final Step questionStep;
@@ -24,124 +21,31 @@ class MultipleChoiceAutoCompleteAnswerView extends StatefulWidget {
 }
 
 class _MultipleChoiceAutoCompleteAnswerViewState
-    extends State<MultipleChoiceAutoCompleteAnswerView>
-    with MeasureDateStateMixin {
-  late final MultipleChoiceAutoCompleteAnswerFormat _multipleChoiceAnswer;
-
-  List<TextChoice> _selectedChoices = [];
+    extends MultipleChoiceAnswerState<MultipleChoiceAutoCompleteAnswerView> {
+  late final _format =
+      widget.questionStep.answerFormat!
+          as MultipleChoiceAutoCompleteAnswerFormat;
 
   @override
   void initState() {
     super.initState();
-    final answer = widget.questionStep.answerFormat;
-    if (answer == null) {
-      throw Exception('MultipleChoiceAutoCompleteAnswerFormat is null');
-    }
-    _multipleChoiceAnswer = answer as MultipleChoiceAutoCompleteAnswerFormat;
-    _selectedChoices =
-        widget.result?.result as List<TextChoice>? ??
-        _multipleChoiceAnswer.defaultSelection;
-  }
-
-  // TODO(marvin): refactor the widgets and organize, DRY also
-  @override
-  Widget build(BuildContext context) {
-    final questionText = widget.questionStep.answerFormat?.question;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14.0),
-      child: Column(
-        children: [
-          if (questionText != null) AnswerQuestionText(text: questionText),
-          _AutoComplete(
-            suggestions: _multipleChoiceAnswer.suggestions,
-            onSelected: onChoiceSelected,
-            selectedChoices: _selectedChoices,
-          ),
-          const SizedBox(height: 32),
-          const Divider(color: Colors.grey),
-          ..._multipleChoiceAnswer.textChoices
-              .map(
-                (TextChoice tc) => SelectionListTile(
-                  text: tc.text,
-                  onTap: () => onChoiceSelected(tc),
-                  isSelected: _selectedChoices.contains(tc),
-                ),
-              )
-              .toList(),
-          ..._selectedChoices
-              .where(
-                (element) =>
-                    !_multipleChoiceAnswer.textChoices.contains(element),
-              )
-              .map(
-                (TextChoice tc) => SelectionListTile(
-                  text: tc.text,
-                  onTap: () => onChoiceSelected(tc),
-                  isSelected: _selectedChoices.contains(tc),
-                ),
-              )
-              .toList(),
-          if (_multipleChoiceAnswer.otherField) ...[
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14.0),
-              child: ListTile(
-                title: TextField(
-                  onChanged: (v) {
-                    int? currentIndex;
-                    final otherTextChoice = _selectedChoices
-                        .firstWhereIndexedOrNull((index, element) {
-                          final isOtherField = element.value == 'Other';
-
-                          if (isOtherField) {
-                            currentIndex = index;
-                          }
-
-                          return isOtherField;
-                        });
-
-                    setState(() {
-                      if (v.isEmpty && otherTextChoice != null) {
-                        _selectedChoices.remove(otherTextChoice);
-                      } else if (v.isNotEmpty) {
-                        final updatedTextChoice = TextChoice(
-                          id: 'Other',
-                          value: v,
-                          text: v,
-                        );
-                        if (otherTextChoice == null) {
-                          _selectedChoices.add(updatedTextChoice);
-                        } else if (currentIndex != null) {
-                          _selectedChoices[currentIndex!] = updatedTextChoice;
-                        }
-                      }
-                    });
-                  },
-                  decoration: InputDecoration(
-                    labelText: 'Other',
-                    labelStyle: Theme.of(context).textTheme.headlineSmall,
-                    hintText: 'Write other information here',
-                    floatingLabelBehavior: FloatingLabelBehavior.always,
-                  ),
-                ),
-              ),
-            ),
-            const Divider(color: Colors.grey),
-          ],
-        ],
-      ),
+    initializeSelection(
+      widget.result?.result as List<TextChoice>? ?? _format.defaultSelection,
+      _format.textChoices.followedBy(_format.suggestions),
     );
   }
 
-  void onChoiceSelected(TextChoice tc) {
-    setState(() {
-      if (_selectedChoices.contains(tc)) {
-        _selectedChoices.remove(tc);
-      } else {
-        _selectedChoices = [..._selectedChoices, tc];
-      }
-    });
-  }
+  @override
+  Widget build(BuildContext context) => buildChoices(
+    choices: _format.textChoices,
+    question: _format.question,
+    otherField: _format.otherField,
+    search: _AutoComplete(
+      suggestions: _format.suggestions,
+      onSelected: toggle,
+      selectedChoices: selection,
+    ),
+  );
 }
 
 class _AutoComplete extends StatelessWidget {
@@ -239,7 +143,9 @@ class _OptionsViewBuilder extends StatelessWidget {
                     SchedulerBinding.instance.addPostFrameCallback((
                       Duration timeStamp,
                     ) {
-                      Scrollable.ensureVisible(context, alignment: 0.5);
+                      if (context.mounted) {
+                        Scrollable.ensureVisible(context, alignment: 0.5);
+                      }
                     });
                   }
                   return Container(
@@ -250,7 +156,7 @@ class _OptionsViewBuilder extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(option.text),
-                        if (selectedChoices.contains(option))
+                        if (selectedChoices.any((item) => item.id == option.id))
                           const Icon(Icons.done),
                       ],
                     ),

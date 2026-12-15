@@ -334,16 +334,18 @@ class SurveyKitView extends StatelessWidget {
                         child: Padding(
                           padding: const EdgeInsets.all(16),
                           child: SafeArea(
-                            child: OutlinedButton(
-                              onPressed:
-                                  questionAnswer.isValid.value ||
-                                      !step.isMandatory
-                                  ? () => surveyController.nextStep(
-                                      context,
-                                      questionAnswer.stepResult,
-                                    )
-                                  : null,
-                              child: const Text('Zur Frage'),
+                            child: ValueListenableBuilder<bool>(
+                              valueListenable: questionAnswer.isValid,
+                              builder: (context, isValid, child) =>
+                                  OutlinedButton(
+                                    onPressed: isValid || !step.isMandatory
+                                        ? () => surveyController.nextStep(
+                                            context,
+                                            questionAnswer.stepResult,
+                                          )
+                                        : null,
+                                    child: Text(step.buttonText ?? 'Next'),
+                                  ),
                             ),
                           ),
                         ),

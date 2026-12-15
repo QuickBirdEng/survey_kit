@@ -37,15 +37,10 @@ class SurveyAppBar extends StatelessWidget implements PreferredSizeWidget {
       leading: StreamBuilder<SurveyState>(
         stream: surveyStream,
         builder: (context, snapshot) {
-          if (snapshot.data == null) {
-            return const SizedBox.shrink();
-          }
-
-          final state = snapshot.data!;
-
-          return (state as PresentingSurveyState).isFirstStep
-              ? const SizedBox.shrink()
-              : backButton;
+          final state = snapshot.data;
+          return state is PresentingSurveyState && !state.isFirstStep
+              ? backButton
+              : const SizedBox.shrink();
         },
       ),
       title: const SurveyProgress(),
