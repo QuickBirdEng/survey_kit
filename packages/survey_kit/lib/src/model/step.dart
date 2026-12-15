@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:meta/meta.dart';
 import 'package:survey_kit/src/model/answer/answer_format.dart';
@@ -15,6 +16,9 @@ part 'step.g.dart';
 class Step {
   /// Unique identifier for this step. Auto-generated with UUID if not provided.
   final String id;
+
+  @JsonKey(includeIfNull: false)
+  final Map<String, List<String>>? visibleWhen;
 
   /// Whether the user must answer before proceeding. Defaults to true.
   final bool isMandatory;
@@ -41,6 +45,7 @@ class Step {
     this.answerFormat,
     this.buttonText,
     this.stepShell,
+    this.visibleWhen,
   }) : id = id ?? const Uuid().v4();
 
   factory Step.fromJson(Map<String, dynamic> json) => _$StepFromJson(json);
@@ -54,6 +59,7 @@ class Step {
     if (runtimeType != other.runtimeType) return false;
 
     return id == other.id &&
+        const DeepCollectionEquality().equals(visibleWhen, other.visibleWhen) &&
         isMandatory == other.isMandatory &&
         answerFormat == other.answerFormat &&
         buttonText == other.buttonText &&
@@ -70,6 +76,12 @@ class Step {
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, isMandatory, answerFormat, buttonText, content.length);
+  int get hashCode => Object.hash(
+    id,
+    isMandatory,
+    answerFormat,
+    buttonText,
+    content.length,
+    const DeepCollectionEquality().hash(visibleWhen),
+  );
 }

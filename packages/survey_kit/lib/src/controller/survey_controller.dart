@@ -4,6 +4,7 @@ import 'package:survey_kit/src/model/result/step_result.dart';
 import 'package:survey_kit/src/presenter/survey_event.dart';
 import 'package:survey_kit/src/presenter/survey_state_provider.dart';
 import 'package:survey_kit/src/view/widget/question_answer.dart';
+import 'package:survey_kit/survey_session.dart';
 
 /// Controls survey navigation programmatically. Attach to
 /// [SurveyKit.surveyController] to intercept or trigger navigation events. All
@@ -80,6 +81,17 @@ class SurveyController {
       );
     }
     return resolvedContext;
+  }
+
+  SurveyDraft<StepResult> saveDraft({BuildContext? context}) {
+    final provider = _resolveContext(
+      context,
+    ).getInheritedWidgetOfExactType<SurveyStateProvider>();
+    final save = provider?.saveDraft;
+    if (save == null) {
+      throw StateError('There is no active survey to save.');
+    }
+    return save();
   }
 
   VoidCallback _continuation(BuildContext context, SurveyEvent event) {

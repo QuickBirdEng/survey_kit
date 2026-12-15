@@ -25,12 +25,16 @@ class _SurveyProgressState extends State<SurveyProgress> {
     }
 
     final colors = Theme.of(context).colorScheme;
-    final resolved = config.resolveProgress?.call(
-      state,
-      List.unmodifiable(
-        provider.taskNavigator.visitedStepIds(currentStep: state.currentStep),
-      ),
-    );
+    final resolved = state.isReview
+        ? (current: state.stepCount, total: state.stepCount)
+        : config.resolveProgress?.call(
+            state,
+            List.unmodifiable(
+              provider.taskNavigator.visitedStepIds(
+                currentStep: state.currentStep,
+              ),
+            ),
+          );
     final total = resolved?.total ?? state.stepCount;
     if (total <= 0) {
       return const SizedBox.shrink();

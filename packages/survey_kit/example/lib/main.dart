@@ -4,6 +4,7 @@ import 'package:survey_kit/survey_kit.dart';
 import 'package:survey_kit_audio/survey_kit_audio.dart';
 import 'package:survey_kit_lottie/survey_kit_lottie.dart';
 import 'package:survey_kit_video/survey_kit_video.dart';
+import 'package:surveykit_example/draft_survey_page.dart';
 import 'package:surveykit_example/health_survey_page.dart';
 import 'package:surveykit_example/json_survey_page.dart';
 
@@ -142,6 +143,11 @@ class HomePage extends StatelessWidget {
               OutlinedButton(
                 onPressed: () => _open(context, const JsonSurveyPage()),
                 child: const Text('Media survey (JSON)'),
+              ),
+              const SizedBox(height: 16),
+              OutlinedButton(
+                onPressed: () => _open(context, const DraftSurveyPage()),
+                child: const Text('Save and review'),
               ),
             ],
           ),

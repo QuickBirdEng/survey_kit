@@ -42,11 +42,20 @@ class _MultipleChoiceAutoCompleteAnswerViewState
       throw Exception('MultipleChoiceAutoCompleteAnswerFormat is null');
     }
     _multipleChoiceAnswer = answer as MultipleChoiceAutoCompleteAnswerFormat;
-    _selectedChoices = List.of(
-      widget.result == null
-          ? _multipleChoiceAnswer.defaultSelection
-          : widget.result!.result as List<TextChoice>? ?? const [],
-    );
+    final options = {
+      ..._multipleChoiceAnswer.choices,
+      ..._multipleChoiceAnswer.suggestions,
+    };
+    final initial = widget.result == null
+        ? _multipleChoiceAnswer.defaultSelection
+        : widget.result!.result as List<TextChoice>? ?? const <TextChoice>[];
+    _selectedChoices = {
+      for (final choice in initial)
+        if (choice.id == otherChoiceId && _multipleChoiceAnswer.otherField)
+          choice
+        else
+          ?selectedOption(options, choice),
+    }.toList();
     initValidation(_selectedChoices);
   }
 

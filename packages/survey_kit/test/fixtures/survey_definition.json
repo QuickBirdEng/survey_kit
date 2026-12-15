@@ -1,0 +1,93 @@
+{
+  "id": "survey-kit-builtins",
+  "type": "flow",
+  "version": "2026-01",
+  "steps": [
+    {
+      "id": "consent",
+      "content": [
+        {
+          "type": "section",
+          "title": { "text": "Survey preferences", "bold": true },
+          "subtitle": { "text": "Getting started", "italic": true },
+          "text": { "text": "Choose whether to proceed." }
+        }
+      ],
+      "answerFormat": { "type": "bool", "positiveAnswer": "Yes", "negativeAnswer": "No", "result": "none" }
+    },
+    {
+      "id": "name",
+      "content": [{ "type": "styledText", "text": "Name", "fontSize": 20, "bold": true }],
+      "visibleWhen": { "consent": ["positive"] },
+      "answerFormat": { "type": "text", "maxLines": 1, "hint": "Your name", "validationRegEx": null }
+    },
+    {
+      "id": "visits",
+      "content": [{ "type": "markdown", "text": "**Visits** in the last week" }],
+      "answerFormat": { "type": "integer", "min": 0, "max": 7, "defaultValue": 1 }
+    },
+    {
+      "id": "distance",
+      "content": [{ "type": "text", "text": "Distance traveled", "textAlign": "start" }],
+      "answerFormat": { "type": "double", "defaultValue": 1.5 }
+    },
+    {
+      "id": "duration",
+      "content": [],
+      "answerFormat": {
+        "type": "multiple_double",
+        "hints": ["Minutes", "Seconds"],
+        "defaultValues": [{ "text": "Seconds", "value": 0.5 }]
+      }
+    },
+    {
+      "id": "satisfaction",
+      "content": [],
+      "answerFormat": { "type": "scale", "minimumValue": 0, "maximumValue": 5, "defaultValue": 3, "step": 0.5 }
+    },
+    {
+      "id": "day",
+      "content": [],
+      "answerFormat": { "type": "date", "minDate": "2024-01-01", "maxDate": "2026-12-31", "defaultDate": "2025-01-01T10:00:00.000Z" }
+    },
+    {
+      "id": "time",
+      "content": [],
+      "answerFormat": { "type": "time", "defaultValue": { "hour": 12, "minute": 30 } }
+    },
+    {
+      "id": "mode",
+      "content": [{ "type": "image", "fit": "contain", "url": "https://example.org/trip.png" }],
+      "answerFormat": {
+        "type": "single",
+        "textChoices": [{ "text": "Walk", "value": "walk" }, { "text": "Cycle", "value": "cycle" }],
+        "defaultSelection": { "text": "Walk", "value": "walk" }
+      }
+    },
+    {
+      "id": "places",
+      "content": [],
+      "answerFormat": {
+        "type": "multi",
+        "textChoices": [{ "text": "Park", "value": "park" }, { "text": "Lake", "value": "lake" }],
+        "defaultSelection": { "text": "Park", "value": "park" },
+        "otherField": true
+      }
+    },
+    {
+      "id": "company",
+      "content": [],
+      "answerFormat": {
+        "type": "multiple_auto_complete",
+        "textChoices": [{ "text": "Friends" }],
+        "suggestions": [{ "text": "Family" }],
+        "defaultSelection": [{ "text": "Family" }]
+      }
+    }
+  ],
+  "rules": [
+    { "type": "conditional", "triggerStepIdentifier": { "id": "consent" }, "values": { "negative": "__finish__" } },
+    { "type": "direct", "triggerStepIdentifier": "name", "destinationStepIdentifier": "visits" },
+    { "type": "conditional", "triggerStepIdentifier": "places", "values": { "park,lake": "company" } }
+  ]
+}

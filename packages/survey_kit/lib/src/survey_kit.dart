@@ -5,6 +5,7 @@ import 'package:survey_kit/src/configuration/survey_kit_default_registry.dart';
 import 'package:survey_kit/src/configuration/survey_kit_plugin.dart';
 import 'package:survey_kit/src/configuration/survey_kit_registry.dart';
 import 'package:survey_kit/src/controller/survey_controller.dart';
+import 'package:survey_kit/src/model/result/step_result.dart';
 import 'package:survey_kit/src/model/result/survey_result.dart';
 import 'package:survey_kit/src/model/step.dart';
 import 'package:survey_kit/src/navigator/navigable_task_navigator.dart';
@@ -19,6 +20,8 @@ import 'package:survey_kit/src/view/widget/answer/answer_view.dart';
 import 'package:survey_kit/src/widget/survey_app_bar.dart';
 import 'package:survey_kit/src/widget/survey_kit_page_route_builder.dart';
 import 'package:survey_kit/src/widget/survey_progress_configuration.dart';
+import 'package:survey_kit/src/widget/survey_review.dart';
+import 'package:survey_kit/survey_session.dart';
 
 /// A builder function for customizing the container around each survey step.
 /// Receives the current [Step], the built answer widget (may be null for
@@ -76,6 +79,10 @@ class SurveyKit extends StatefulWidget {
   final List<SurveyKitPlugin>? registries;
 
   final Map<String, SurveyAnswerValidator> answerValidators;
+  final SurveyDraft<StepResult>? initialDraft;
+  final SurveyResult? initialResult;
+  final ValueChanged<SurveyDraft<StepResult>>? onDraftChanged;
+  final SurveyReviewConfiguration? review;
 
   const SurveyKit({
     super.key,
@@ -83,6 +90,10 @@ class SurveyKit extends StatefulWidget {
     required this.onResult,
     this.surveyController,
     this.answerValidators = const {},
+    this.initialDraft,
+    this.initialResult,
+    this.onDraftChanged,
+    this.review,
     this.surveyProgressbarConfiguration,
     this.appBar,
     this.localizations,
@@ -142,6 +153,7 @@ class _SurveyKitState extends State<SurveyKit> {
               b is SurveyFlow &&
               !a.hasExplicitId &&
               !b.hasExplicitId)) &&
+      (a is! SurveyFlow || b is! SurveyFlow || a.version == b.version) &&
       a.initialStep?.id == b.initialStep?.id &&
       const IterableEquality<String>().equals(
         a.steps.map((step) => step.id),
@@ -180,6 +192,10 @@ class _SurveyKitState extends State<SurveyKit> {
       padding: const EdgeInsets.all(14),
       child: SurveyStateProviderWidget(
         key: ObjectKey(_navigatorKey),
+        initialDraft: widget.initialDraft,
+        initialResult: widget.initialResult,
+        onDraftChanged: widget.onDraftChanged,
+        review: widget.review,
         taskNavigator: _taskNavigator,
         onResult: widget.onResult,
         stepShell: widget.stepShell,
@@ -256,10 +272,7 @@ class SurveyPage extends StatefulWidget {
   _SurveyPageState createState() => _SurveyPageState();
 }
 
-class _SurveyPageState extends State<SurveyPage>
-    with SingleTickerProviderStateMixin {
-  PresentingSurveyState? _initialRouteSnapshot;
-
+class _SurveyPageState extends State<SurveyPage> {
   @override
   void initState() {
     super.initState();
@@ -273,7 +286,8 @@ class _SurveyPageState extends State<SurveyPage>
   @override
   Widget build(BuildContext context) {
     final provider = SurveyStateProvider.of(context);
-    if (provider.state is SurveyResultState) {
+    final state = provider.state;
+    if (state is! PresentingSurveyState) {
       return const SizedBox.shrink();
     }
     return Scaffold(
@@ -284,72 +298,94 @@ class _SurveyPageState extends State<SurveyPage>
         child: Navigator(
           key: widget.navigatorKey,
           observers: [?provider.navigationObserver],
-          onGenerateRoute: (settings) => SurveyKitPageRouteBuilder<Widget>(
-            settings: settings,
-            transitionsBuilder:
-                (context, animation, secondaryAnimation, child) =>
-                    SlideTransition(
-                      position:
-                          Tween<Offset>(
-                            begin: Offset.zero,
-                            end: const Offset(-0.08, 0.0),
-                          ).animate(
-                            CurvedAnimation(
-                              parent: secondaryAnimation,
-                              curve: Curves.easeOutCubic,
-                              reverseCurve: Curves.easeInCubic,
-                            ),
-                          ),
-                      child: SlideTransition(
-                        position:
-                            Tween<Offset>(
-                              begin: const Offset(1.0, 0.0),
-                              end: Offset.zero,
-                            ).animate(
-                              CurvedAnimation(
-                                parent: animation,
-                                curve: Curves.easeOutCubic,
-                                reverseCurve: Curves.easeInCubic,
-                              ),
-                            ),
-                        child: child,
-                      ),
-                    ),
-            pageBuilder: (_, __, ___) {
-              final routeState = settings.arguments;
-              PresentingSurveyState? currentState;
-
-              if (routeState is PresentingSurveyState) {
-                currentState = routeState;
-              } else {
-                final providerState = SurveyStateProvider.of(context).state;
-                if (providerState is PresentingSurveyState) {
-                  currentState = _initialRouteSnapshot ??= providerState;
-                } else {
-                  currentState = _initialRouteSnapshot;
-                }
-              }
-
-              if (currentState == null) {
-                return const SizedBox.shrink();
-              }
-
-              final presentingState = currentState;
-              final step = presentingState.currentStep;
-              return _SurveyView(
-                id: step.id,
-                createView: () => AnswerView(
-                  answer: step.answerFormat,
-                  step: step,
-                  stepResult: presentingState.questionResults.firstWhereOrNull(
-                    (element) => element.id == step.id,
+          onGenerateInitialRoutes: (_, _) => [
+            for (final step in provider.taskNavigator.history)
+              _route(
+                RouteSettings(
+                  name: '/',
+                  arguments: PresentingSurveyState(
+                    currentStep: step,
+                    result: provider.getStepResultById(step.id),
+                    steps: state.steps,
+                    questionResults: state.questionResults,
+                    currentStepIndex: provider.currentStepIndex(step),
+                    stepCount: state.stepCount,
                   ),
                 ),
-              );
-            },
-          ),
+              ),
+            _route(RouteSettings(name: '/', arguments: state)),
+          ],
+          onGenerateRoute: _route,
         ),
       ),
+    );
+  }
+
+  Route<Widget> _route(RouteSettings settings) {
+    final state = settings.arguments! as PresentingSurveyState;
+    return SurveyKitPageRouteBuilder<Widget>(
+      settings: settings,
+      transitionsBuilder: (context, animation, secondaryAnimation, child) =>
+          SlideTransition(
+            position:
+                Tween<Offset>(
+                  begin: Offset.zero,
+                  end: const Offset(-0.08, 0.0),
+                ).animate(
+                  CurvedAnimation(
+                    parent: secondaryAnimation,
+                    curve: Curves.easeOutCubic,
+                    reverseCurve: Curves.easeInCubic,
+                  ),
+                ),
+            child: SlideTransition(
+              position:
+                  Tween<Offset>(
+                    begin: const Offset(1.0, 0.0),
+                    end: Offset.zero,
+                  ).animate(
+                    CurvedAnimation(
+                      parent: animation,
+                      curve: Curves.easeOutCubic,
+                      reverseCurve: Curves.easeInCubic,
+                    ),
+                  ),
+              child: child,
+            ),
+          ),
+      pageBuilder: (context, _, _) {
+        final provider = SurveyStateProvider.of(context);
+        if (state.isReview) {
+          return SurveyReview(
+            configuration: provider.review ?? const SurveyReviewConfiguration(),
+            steps: provider.taskNavigator.history.toSet().toList(),
+            results: state.questionResults,
+            onEdit: (id) {
+              if (!identical(provider.state, state)) return;
+              Navigator.of(context).popUntil((route) {
+                final target = route.settings.arguments;
+                return route.isFirst ||
+                    (target is PresentingSurveyState &&
+                        !target.isReview &&
+                        target.currentStep.id == id);
+              });
+            },
+            onSubmit: () => SurveyConfiguration.of(
+              context,
+            ).surveyController.next(context: context),
+          );
+        }
+        final step = state.currentStep;
+        return _SurveyView(
+          id: step.id,
+          createView: () => AnswerView(
+            answer: step.answerFormat,
+            step: step,
+            stepResult: state.result,
+            onAnswerChanged: provider.onAnswerChanged,
+          ),
+        );
+      },
     );
   }
 }

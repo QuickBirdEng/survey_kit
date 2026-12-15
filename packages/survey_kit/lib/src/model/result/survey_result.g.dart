@@ -8,6 +8,7 @@ part of 'survey_result.dart';
 
 SurveyResult _$SurveyResultFromJson(Map<String, dynamic> json) => SurveyResult(
   id: json['id'] as String,
+  version: json['version'] as String?,
   startTime: const CustomDateTimeConverter().fromJson(
     json['startTime'] as String,
   ),
@@ -21,6 +22,7 @@ SurveyResult _$SurveyResultFromJson(Map<String, dynamic> json) => SurveyResult(
 Map<String, dynamic> _$SurveyResultToJson(SurveyResult instance) =>
     <String, dynamic>{
       'id': instance.id,
+      'version': ?instance.version,
       'startTime': const CustomDateTimeConverter().toJson(instance.startTime),
       'endTime': const CustomDateTimeConverter().toJson(instance.endTime),
       'finishReason': _$FinishReasonEnumMap[instance.finishReason]!,

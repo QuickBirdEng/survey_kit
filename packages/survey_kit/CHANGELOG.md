@@ -1,3 +1,9 @@
+# Unreleased
+
+- Add optional versioned drafts, prefilling, review and editing, and conditional step visibility.
+- Expose the Dart session separately from the Flutter adapter. Add a runnable save and review example.
+- Add a definition validator with paths and a JSON Schema for built-in formats and the official media plugins.
+
 # 2.0.0-rc.2
 
 - Reset state when switching surveys. Ignore stale navigation and keep blocked Back actions in sync.

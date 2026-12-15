@@ -200,6 +200,61 @@ The standard step shows inline messages in English and German. Inside a custom s
 
 Progress normally uses the step index. `byVisitedSteps` counts distinct visited steps and estimates the remaining length from the steps after the current one. It never evaluates future branch rules. Supply a custom resolver returning one-based `(current: n, total: m)` for an exact route length. The existing visual label builder still receives a zero-based index.
 
+## Drafts, prefill and review
+
+Give the survey and its steps stable IDs. Set `SurveyFlow.version` and change it when a definition change makes old answers incompatible. The version is included in results and drafts. Existing definitions without a version still work.
+
+```dart
+final flow = SurveyFlow(
+  id: 'travel',
+  version: '1',
+  steps: [
+    Step(
+      id: 'rail',
+      content: [TextContent(text: 'Arriving by train?')],
+      answerFormat: const BooleanAnswerFormat(
+        positiveAnswer: 'Yes',
+        negativeAnswer: 'No',
+      ),
+    ),
+    Step(
+      id: 'station',
+      visibleWhen: const {'rail': ['positive']},
+      content: [TextContent(text: 'Which station?')],
+      answerFormat: const TextAnswerFormat(),
+    ),
+  ],
+);
+```
+
+Every key in `visibleWhen` must match an earlier answer. Any listed value for that key can match. Choice IDs, values and labels are supported, as are individual selections in a multi-select answer. SurveyKit skips hidden destinations, including direct jumps, without running rules on those steps. Editing a response and taking a different branch drops answers from the abandoned path.
+
+```dart
+SurveyKit(
+  task: flow,
+  initialDraft: saved == null ? null : SurveyDraftCodec.decode(saved),
+  onDraftChanged: (draft) => save(SurveyDraftCodec.encode(draft)),
+  review: const SurveyReviewConfiguration(),
+  onResult: handleResult,
+)
+```
+
+Here `saved` is a decoded JSON map and `save` is supplied by the app. You can also take a snapshot with `controller.saveDraft()`. Drafts contain the visited path, typed answers, the current field's parsed input and timing information. Invalid field values and partial input that cannot be represented by the field format are cleared. Editing and validation are separate, so an asynchronous validation request cannot overwrite a draft with a pending state.
+
+- Keep drafts private to the respondent. The host chooses how to store them and when to delete them. The example uses memory only. Save the last draft before closing the session. Clear it on submission or explicit discard.
+- Pass either `initialDraft` to resume or `initialResult` to prefill a fresh run. These inputs are read once when starting a session. Use a new widget key to restart the same definition.
+- Resume requires the same survey ID, version, first step and ordered step IDs. A mismatch raises `FormatException`. Keep IDs stable across launches, including choice IDs wherever possible. Use only trusted drafts from your app. Register plugin factories and result codecs before decoding.
+- When a previously visited question has a custom validator, resume reopens the earliest such question with its answer prefilled for revalidation.
+- Review is opt-in. Respondents can return to an earlier answer, follow the updated path and submit once. Override `labelBuilder` or `valueBuilder` for custom formats. Localized keys include `reviewTitle`, `reviewEdit`, `reviewSubmit`, `reviewSkipped`, `reviewAnswered` and `reviewQuestion` with `{number}`.
+
+Open **Save and review** in the example app to try cancelling, resuming, editing and prefilling a new run.
+
+## Checking survey definitions
+
+Call `SurveyValidator.validate(flow)` for a Dart definition or `SurveyValidator.validateJson(source)` for a JSON string or decoded map before rendering. Each issue includes a path, code and message. Register custom factories first. The validator checks identifiers, rule destinations, visibility references, choice defaults and field ranges. It cannot predict the output of a Dart navigation callback.
+
+Use the [JSON Schema](schema/survey.schema.json) for editor hints and structural checks on built-in formats and bundled media plugins. The Dart validator also checks references across steps. Import `package:survey_kit/survey_session.dart` for the standalone Dart session and draft types. The Flutter adapter supplies typed results, routing decisions and rendering.
+
 ## Evaluate the results
 When the survey finishes you receive a `SurveyResult` containing a list of `StepResult`s and the `FinishReason`:
 

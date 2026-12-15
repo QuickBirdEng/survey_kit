@@ -38,12 +38,17 @@ class _MultipleChoiceAnswerView extends State<MultipleChoiceAnswerView>
       throw Exception('MultiSelectAnswer is null');
     }
     _multipleChoiceAnswer = answer as MultipleChoiceAnswerFormat<TextChoice>;
-    final defaultSelection = _multipleChoiceAnswer.defaultSelection;
-    _selectedChoices = List.of(
-      widget.result == null
-          ? [?defaultSelection]
-          : widget.result!.result as List<TextChoice>? ?? const [],
-    );
+    final options = _multipleChoiceAnswer.choices;
+    final initial = widget.result == null
+        ? [?_multipleChoiceAnswer.defaultSelection]
+        : widget.result!.result as List<TextChoice>? ?? const <TextChoice>[];
+    _selectedChoices = {
+      for (final choice in initial)
+        if (choice.id == otherChoiceId && _multipleChoiceAnswer.otherField)
+          choice
+        else
+          ?selectedOption(options, choice),
+    }.toList();
     initValidation(_selectedChoices);
   }
 
