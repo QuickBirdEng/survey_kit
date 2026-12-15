@@ -6,14 +6,6 @@ part of 'text_answer_format.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-TextAnswerFormat _$TextAnswerFormatFromJson(Map<String, dynamic> json) =>
-    TextAnswerFormat(
-      maxLines: (json['maxLines'] as num?)?.toInt(),
-      hint: json['hint'] as String? ?? '',
-      validationRegEx: json['validationRegEx'] as String? ?? '^(?!\\s*\$).+',
-      question: json['question'] as String?,
-    );
-
 Map<String, dynamic> _$TextAnswerFormatToJson(TextAnswerFormat instance) =>
     <String, dynamic>{
       'question': instance.question,

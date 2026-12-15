@@ -81,13 +81,28 @@ class SurveyController {
     return resolvedContext;
   }
 
+  VoidCallback _continuation(BuildContext context, SurveyEvent event) {
+    final initial = context
+        .getInheritedWidgetOfExactType<SurveyStateProvider>();
+    var used = false;
+    return () {
+      if (used || !context.mounted) {
+        return;
+      }
+      used = true;
+      final provider = SurveyStateProvider.of(context);
+      if (identical(initial?.state, provider.state)) {
+        provider.onEvent(event);
+      }
+    };
+  }
+
   /// Triggers navigation to the next step, optionally providing [stepResult]
   /// for the current step. Pass a [BuildContext] explicitly or rely on the
   /// internally attached navigator key.
   void next({BuildContext? context, StepResult? stepResult}) {
     final resolvedContext = _resolveContext(context);
-    void proceed() =>
-        SurveyStateProvider.of(resolvedContext).onEvent(NextStep(stepResult));
+    final proceed = _continuation(resolvedContext, NextStep(stepResult));
     if (onNextStep != null) {
       onNextStep!(resolvedContext, stepResult, proceed);
       return;
@@ -103,8 +118,7 @@ class SurveyController {
   /// Triggers navigation to the previous step.
   void stepBack({BuildContext? context, StepResult? stepResult}) {
     final resolvedContext = _resolveContext(context);
-    void proceed() =>
-        SurveyStateProvider.of(resolvedContext).onEvent(StepBack(stepResult));
+    final proceed = _continuation(resolvedContext, StepBack(stepResult));
     if (onStepBack != null) {
       onStepBack!(resolvedContext, stepResult, proceed);
       return;
@@ -116,9 +130,7 @@ class SurveyController {
   /// [FinishReason.discarded].
   void closeSurvey({BuildContext? context, StepResult? stepResult}) {
     final resolvedContext = _resolveContext(context);
-    void proceed() => SurveyStateProvider.of(
-      resolvedContext,
-    ).onEvent(CloseSurvey(stepResult));
+    final proceed = _continuation(resolvedContext, CloseSurvey(stepResult));
     final onClose = this.onClose;
     if (onClose != null) {
       onClose(resolvedContext, stepResult, proceed);

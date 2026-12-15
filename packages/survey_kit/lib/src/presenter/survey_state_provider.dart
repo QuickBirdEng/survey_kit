@@ -75,6 +75,9 @@ class _SurveyStateProviderWidgetState extends State<SurveyStateProviderWidget> {
     if (!_surveyStateStream.isClosed) {
       _surveyStateStream.add(_state);
     }
+    if (newState is SurveyResultState) {
+      widget.onResult(newState.result);
+    }
   }
 
   /// Handles survey events and triggers appropriate state transitions.
@@ -85,12 +88,11 @@ class _SurveyStateProviderWidgetState extends State<SurveyStateProviderWidget> {
   /// - [StepBack]: Returns to the previous step
   /// - [CloseSurvey]: Closes the survey and reports results
   void onEvent(SurveyEvent event) {
+    if (!mounted || _state is SurveyResultState) {
+      return;
+    }
     if (event is StartSurvey) {
-      final newState = _handleInitialStep();
-      _updateState(newState);
-      if (newState is SurveyResultState) {
-        widget.onResult(newState.result);
-      }
+      _updateState(_handleInitialStep());
     } else if (event is NextStep) {
       if (_state is PresentingSurveyState && !_isStepBackPending) {
         final currentState = _state as PresentingSurveyState;
@@ -125,7 +127,6 @@ class _SurveyStateProviderWidgetState extends State<SurveyStateProviderWidget> {
       if (_state is PresentingSurveyState) {
         final newState = _handleClose(event, _state as PresentingSurveyState);
         _updateState(newState);
-        widget.navigatorKey.currentState?.maybePop();
       }
     }
   }
@@ -251,7 +252,6 @@ class _SurveyStateProviderWidgetState extends State<SurveyStateProviderWidget> {
       finishReason: finishReason,
       results: _visitedStepResults(currentState.currentStep),
     );
-    widget.onResult(taskResult);
     return SurveyResultState(
       result: taskResult,
       currentStep: currentState.currentStep,
