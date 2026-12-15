@@ -1,21 +1,29 @@
 name: build
-# Trigger the workflow on push or pull request
 on:
   push:
   pull_request:
+
+permissions:
+  contents: read
+
 jobs:
   test:
-    defaults:
-      run:
-        working-directory: ./
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        flutter: ['3.47.9', '']
+    name: Flutter ${{ matrix.flutter || 'stable' }}
     steps:
-      # The branch or tag ref that triggered the workflow will be checked out.
-      - uses: actions/checkout@v1
-      # Setup a flutter environment.
-      - uses: subosito/flutter-action@v1
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
         with:
-          channel: "stable"
+          channel: stable
+          flutter-version: ${{ matrix.flutter }}
       - run: flutter pub get
-      - run: flutter analyze
-      - run: flutter test
+      - if: matrix.flutter != ''
+        run: flutter analyze --no-pub
+      - if: matrix.flutter == ''
+        run: dart analyze
+      - run: flutter test --no-pub
+      - run: flutter test --no-pub
+        working-directory: example

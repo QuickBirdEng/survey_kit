@@ -5,6 +5,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:survey_kit/survey_kit.dart';
 
 void main() {
+  testWidgets('Markdown content renders selectable formatted text', (
+    tester,
+  ) async {
+    const content = MarkdownContent(text: 'Read **carefully**');
+    await tester.pumpWidget(
+      MaterialApp(home: Scaffold(body: content.createWidget())),
+    );
+
+    final text = tester.widget<SelectableText>(find.byType(SelectableText));
+    expect(text.textSpan?.toPlainText(), 'Read carefully');
+  });
+
   testWidgets('survey_kit click through three steps', (
     WidgetTester tester,
   ) async {
