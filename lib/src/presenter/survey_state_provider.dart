@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:collection/collection.dart';
-import 'package:flutter/material.dart' hide Step;
+import 'package:flutter/widgets.dart';
 import 'package:survey_kit/survey_kit.dart';
 
 /// A [StatefulWidget] that manages the mutable state for the survey.
@@ -220,7 +220,15 @@ class _SurveyStateProviderWidgetState extends State<SurveyStateProviderWidget> {
 
   // Currently we are only handling one question per step
   SurveyState _handleSurveyFinished(PresentingSurveyState currentState) {
-    final stepResults = _results.toList();
+    final navigator = widget.taskNavigator;
+    final activeStepIds = navigator is NavigableTaskNavigator
+        ? navigator.history.map((step) => step.id).toSet()
+        : null;
+    final stepResults = [
+      for (final result in _results)
+        if (activeStepIds == null || activeStepIds.contains(result.step.id))
+          result,
+    ];
     final taskResult = SurveyResult(
       id: widget.taskNavigator.task.id,
       startTime: _startDate,

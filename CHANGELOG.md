@@ -1,3 +1,10 @@
+# Unreleased
+
+- Load ordered and navigable tasks from decoded JSON, including image, styled text and section content.
+- Match conditional rules against the submitted answer. After changing branches, completed surveys only include answers on the final path.
+- Keep single choice, yes/no, multiple choice and autocomplete selections in sync with submitted results. Required choices need a selection before continuing.
+- Fix completion with the default app bar and provide a working JSON survey example.
+
 # 1.0.4
 
 - FIX: Removed leftover plugin declaration and unused native iOS/Android stubs - survey_kit is now a pure Dart package, fixing the "does not support Swift Package Manager" warning
