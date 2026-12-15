@@ -27,65 +27,54 @@ class StepView extends StatefulWidget {
 }
 
 class _StepViewState extends State<StepView> {
-  final startTime = DateTime.now();
-
   @override
   Widget build(BuildContext context) {
     final surveyConfiguration = SurveyConfiguration.of(context);
-    final _surveyController =
+    final controller =
         widget.controller ?? surveyConfiguration.surveyController;
-
     final questionAnswer = QuestionAnswer.of(context);
+    final nextButton = AnimatedBuilder(
+      animation: questionAnswer.isValid,
+      builder: (context, child) => OutlinedButton(
+        onPressed: questionAnswer.isValid.value || !widget.step.isMandatory
+            ? () => controller.nextStep(context, questionAnswer.stepResult)
+            : null,
+        child: child,
+      ),
+      child: Text(
+        widget.step.buttonText ??
+            surveyConfiguration.localizations?['next']?.toUpperCase() ??
+            'Next',
+        textAlign: TextAlign.center,
+      ),
+    );
 
     return Material(
       color: Theme.of(context).colorScheme.surface,
       child: SafeArea(
         child: LayoutBuilder(
-          builder: (context, constraint) {
-            return Padding(
-              padding: const EdgeInsets.all(30),
-              child: SingleChildScrollView(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    minHeight: constraint.maxHeight - 60,
-                  ),
-                  child: IntrinsicHeight(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        Expanded(
-                          child: ContentWidget(content: widget.step.content),
-                        ),
-                        if (widget.answerView != null) widget.answerView!,
-                        AnimatedBuilder(
-                          animation: questionAnswer.isValid,
-                          builder: (context, child) {
-                            return OutlinedButton(
-                              onPressed:
-                                  questionAnswer.isValid.value ||
-                                      !widget.step.isMandatory
-                                  ? () => _surveyController.nextStep(
-                                      context,
-                                      questionAnswer.stepResult,
-                                    )
-                                  : null,
-                              child: Text(
-                                widget.step.buttonText ??
-                                    surveyConfiguration.localizations?['next']
-                                        ?.toUpperCase() ??
-                                    'Next',
-                              ),
-                            );
-                          },
-                        ),
-                      ],
+          builder: (context, constraints) => SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: constraints.maxHeight),
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: constraints.maxWidth < 360 ? 12 : 30,
+                  vertical: 30,
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const SizedBox.shrink(),
+                    ContentWidget(content: widget.step.content),
+                    Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [?widget.answerView, nextButton],
                     ),
-                  ),
+                  ],
                 ),
               ),
-            );
-          },
+            ),
+          ),
         ),
       ),
     );

@@ -4,12 +4,14 @@ class SelectionListTile extends StatelessWidget {
   final String text;
   final Function() onTap;
   final bool isSelected;
+  final bool inMutuallyExclusiveGroup;
 
   const SelectionListTile({
     Key? key,
     required this.text,
     required this.onTap,
     this.isSelected = false,
+    this.inMutuallyExclusiveGroup = false,
   }) : super(key: key);
 
   @override
@@ -18,25 +20,28 @@ class SelectionListTile extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14.0),
-          child: ListTile(
-            title: Text(
-              text,
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                color: isSelected
-                    ? Theme.of(context).primaryColor
-                    : Theme.of(context).textTheme.headlineSmall?.color,
+          child: Semantics(
+            checked: isSelected,
+            inMutuallyExclusiveGroup: inMutuallyExclusiveGroup,
+            child: ListTile(
+              internalAddSemanticForOnTap: false,
+              title: Text(
+                text,
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  color: isSelected
+                      ? Theme.of(context).primaryColor
+                      : Theme.of(context).textTheme.headlineSmall?.color,
+                ),
               ),
+              trailing: isSelected
+                  ? Icon(
+                      Icons.check,
+                      size: 32,
+                      color: Theme.of(context).primaryColor,
+                    )
+                  : const SizedBox.square(dimension: 32),
+              onTap: onTap,
             ),
-            trailing: isSelected
-                ? Icon(
-                    Icons.check,
-                    size: 32,
-                    color: isSelected
-                        ? Theme.of(context).primaryColor
-                        : Colors.black,
-                  )
-                : Container(width: 32, height: 32),
-            onTap: onTap,
           ),
         ),
         const Divider(color: Colors.grey),

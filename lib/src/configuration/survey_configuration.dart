@@ -20,14 +20,20 @@ class SurveyConfiguration extends InheritedWidget {
   final Map<String, String>? localizations;
   final EdgeInsets padding;
 
+  static SurveyConfiguration? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<SurveyConfiguration>();
+
   static SurveyConfiguration of(BuildContext context) {
-    final result = context
-        .dependOnInheritedWidgetOfExactType<SurveyConfiguration>();
+    final result = maybeOf(context);
     assert(result != null, 'No SurveyConfiguration found in context');
     return result!;
   }
 
   @override
   bool updateShouldNotify(SurveyConfiguration oldWidget) =>
-      surveyProgressConfiguration != oldWidget.surveyProgressConfiguration;
+      surveyProgressConfiguration != oldWidget.surveyProgressConfiguration ||
+      localizations != oldWidget.localizations ||
+      surveyController != oldWidget.surveyController ||
+      taskNavigator != oldWidget.taskNavigator ||
+      padding != oldWidget.padding;
 }

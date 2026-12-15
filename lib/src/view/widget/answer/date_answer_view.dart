@@ -1,18 +1,13 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart' hide Step;
-import 'package:intl/intl.dart';
 import 'package:survey_kit/src/model/answer/date_answer_format.dart';
 import 'package:survey_kit/src/model/result/step_result.dart';
 import 'package:survey_kit/src/model/step.dart';
-import 'package:survey_kit/src/util/measure_date_state_mixin.dart';
-import 'package:survey_kit/src/view/widget/answer/answer_mixin.dart';
 import 'package:survey_kit/src/view/widget/answer/answer_question_text.dart';
+import 'package:survey_kit/src/view/widget/answer/answer_state.dart';
 
 class DateAnswerView extends StatefulWidget {
-  /// [QuestionStep] which includes the [DateAnswerFormat]
   final Step questionStep;
-
-  /// [DateQuestionResult] which boxes the result
   final StepResult? result;
 
   const DateAnswerView({
@@ -25,105 +20,89 @@ class DateAnswerView extends StatefulWidget {
   _DateAnswerViewState createState() => _DateAnswerViewState();
 }
 
-class _DateAnswerViewState extends State<DateAnswerView>
-    with MeasureDateStateMixin, AnswerMixin<DateAnswerView, DateTime> {
-  final DateFormat _dateFormat = DateFormat('E, MMM d');
-  late DateAnswerFormat _dateAnswerFormat;
-  DateTime? _result;
+class _DateAnswerViewState extends AnswerState<DateAnswerView, DateTime?> {
+  late final _format = widget.questionStep.answerFormat! as DateAnswerFormat;
+  late final DateTime _firstDate;
+  late final DateTime _lastDate;
+  late final DateTime _initialDate;
 
   @override
   void initState() {
     super.initState();
-    _dateAnswerFormat = widget.questionStep.answerFormat! as DateAnswerFormat;
-    _result =
-        widget.result?.result as DateTime? ??
-        _dateAnswerFormat.defaultDate ??
-        DateTime.now();
-  }
-
-  @override
-  bool isValid(dynamic result) {
-    return !widget.questionStep.isMandatory || result != null;
-  }
-
-  @override
-  void onChange(DateTime? result) {
-    setState(() {
-      _result = result;
-    });
-    super.onChange(result);
+    final today = DateUtils.dateOnly(DateTime.now());
+    final initial = widget.result?.result as DateTime? ?? _format.defaultDate;
+    final candidate = DateUtils.dateOnly(initial ?? today);
+    final earliest = DateUtils.dateOnly(_format.minDate ?? DateTime(1900));
+    _lastDate = DateUtils.dateOnly(
+      _format.maxDate ??
+          [today, earliest, candidate].reduce((a, b) => a.isAfter(b) ? a : b),
+    );
+    _firstDate = earliest.isAfter(_lastDate) ? _lastDate : earliest;
+    _initialDate = candidate.isBefore(_firstDate)
+        ? _firstDate
+        : candidate.isAfter(_lastDate)
+        ? _lastDate
+        : candidate;
+    selection = initial == null
+        ? null
+        : candidate == _initialDate
+        ? initial
+        : _initialDate;
   }
 
   @override
   Widget build(BuildContext context) {
+    final date = selection;
+    final labels = MaterialLocalizations.of(context);
     return Column(
       children: [
+        if (_format.question case final question?)
+          AnswerQuestionText(text: question),
         if (Theme.of(context).platform == TargetPlatform.iOS)
-          _iosDatePicker()
-        else
-          _androidDatePicker(),
-      ],
-    );
-  }
-
-  Widget _androidDatePicker() {
-    final questionText = widget.questionStep.answerFormat?.question;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (questionText != null) AnswerQuestionText(text: questionText),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14.0),
-          child: Stack(
-            children: [
-              Container(
-                color: Theme.of(context).primaryColor,
-                width: double.infinity,
-                height: 80.0,
-              ),
-              Positioned(
-                left: 8.0,
-                bottom: 8.0,
-                child: Text(
-                  _dateFormat.format(_result!),
-                  style: const TextStyle(fontSize: 28.0, color: Colors.white),
-                ),
-              ),
-            ],
+          SizedBox(
+            width: double.infinity,
+            height: 300,
+            child: CupertinoDatePicker(
+              mode: CupertinoDatePickerMode.date,
+              minimumDate: _firstDate,
+              maximumDate: _lastDate,
+              initialDateTime: _initialDate,
+              onDateTimeChanged: select,
+            ),
+          )
+        else ...[
+          Container(
+            margin: const EdgeInsets.symmetric(horizontal: 14),
+            color: Theme.of(context).primaryColor,
+            width: double.infinity,
+            constraints: const BoxConstraints(minHeight: 80),
+            alignment: Alignment.bottomLeft,
+            padding: const EdgeInsets.all(8),
+            child: Text(
+              date == null
+                  ? labels.datePickerHelpText
+                  : labels.formatMediumDate(date),
+              style: const TextStyle(fontSize: 28, color: Colors.white),
+            ),
           ),
-        ),
-        Container(
-          width: double.infinity,
-          height: 300.0,
-          child: CalendarDatePicker(
-            firstDate: _dateAnswerFormat.minDate ?? DateTime.utc(1900),
-            lastDate:
-                _dateAnswerFormat.maxDate?.add(const Duration(hours: 1)) ??
-                DateTime.now().add(const Duration(hours: 1)),
-            initialDate: _result ?? DateTime.now(),
-            currentDate: _result,
-            onDateChanged: onChange,
+          SizedBox(
+            width: double.infinity,
+            height: 300,
+            child: CalendarDatePicker(
+              firstDate: _firstDate,
+              lastDate: _lastDate,
+              initialDate: _initialDate,
+              onDateChanged: select,
+            ),
           ),
-        ),
+        ],
+        if (date == null)
+          TextButton.icon(
+            icon: Icon(Icons.check, semanticLabel: labels.okButtonLabel),
+            label: Text(labels.formatMediumDate(_initialDate)),
+            onPressed: () => select(_initialDate),
+          ),
       ],
-    );
-  }
-
-  Widget _iosDatePicker() {
-    return Container(
-      width: double.infinity,
-      height: 300,
-      child: CupertinoDatePicker(
-        mode: CupertinoDatePickerMode.date,
-        minimumDate: _dateAnswerFormat.minDate,
-        //We have to add an hour to to met the assert maxDate > initDate
-        maximumDate:
-            _dateAnswerFormat.maxDate?.add(const Duration(hours: 1)) ??
-            DateTime.now().add(const Duration(hours: 1)),
-        initialDateTime: _dateAnswerFormat.defaultDate,
-        onDateTimeChanged: onChange,
-      ),
     );
   }
 }

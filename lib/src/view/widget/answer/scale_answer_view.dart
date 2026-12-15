@@ -1,11 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart' hide Step;
 import 'package:survey_kit/src/model/answer/scale_answer_format.dart';
 import 'package:survey_kit/src/model/result/step_result.dart';
 import 'package:survey_kit/src/model/step.dart';
-import 'package:survey_kit/src/util/measure_date_state_mixin.dart';
-import 'package:survey_kit/src/view/widget/answer/answer_mixin.dart';
 import 'package:survey_kit/src/view/widget/answer/answer_question_text.dart';
-import 'package:survey_kit/src/view/widget/question_answer.dart';
+import 'package:survey_kit/src/view/widget/answer/answer_state.dart';
 
 class ScaleAnswerView extends StatefulWidget {
   final Step questionStep;
@@ -21,83 +21,72 @@ class ScaleAnswerView extends StatefulWidget {
   _ScaleAnswerViewState createState() => _ScaleAnswerViewState();
 }
 
-class _ScaleAnswerViewState extends State<ScaleAnswerView>
-    with MeasureDateStateMixin, AnswerMixin<ScaleAnswerView, double> {
-  late final ScaleAnswerFormat _scaleAnswerFormat;
+class _ScaleAnswerViewState extends AnswerState<ScaleAnswerView, double> {
+  late final _format = widget.questionStep.answerFormat! as ScaleAnswerFormat;
 
   @override
   void initState() {
     super.initState();
-    final answer = widget.questionStep.answerFormat;
-    if (answer == null) {
-      throw Exception('ScaleAnswerFormat is null');
-    }
-    _scaleAnswerFormat = answer as ScaleAnswerFormat;
+    final initial =
+        (widget.result?.result as num?)?.toDouble() ?? _format.defaultValue;
+    selection = initial
+        .clamp(_format.minimumValue, _format.maximumValue)
+        .toDouble();
   }
 
   @override
   Widget build(BuildContext context) {
-    final result =
-        QuestionAnswer.of(context).stepResult?.result as double? ??
-        _scaleAnswerFormat.defaultValue;
-    final questionText = widget.questionStep.answerFormat?.question;
+    final range = _format.maximumValue - _format.minimumValue;
+    final label = selection == selection.truncateToDouble()
+        ? selection.toInt().toString()
+        : selection.toString();
     return Padding(
-      padding: const EdgeInsets.all(14.0),
+      padding: const EdgeInsets.all(14),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          if (questionText != null) AnswerQuestionText(text: questionText),
+          if (_format.question case final question?)
+            AnswerQuestionText(text: question),
           Padding(
-            padding: const EdgeInsets.all(14.0),
+            padding: const EdgeInsets.all(14),
             child: Text(
-              result.toInt().toString(),
+              label,
               style: Theme.of(context).textTheme.headlineSmall,
             ),
           ),
-          Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 32.0),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      _scaleAnswerFormat.minimumValueDescription,
-                      style: const TextStyle(fontSize: 16.0),
-                    ),
-                    Text(
-                      _scaleAnswerFormat.maximumValueDescription,
-                      style: const TextStyle(fontSize: 16.0),
-                    ),
-                  ],
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 32),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Flexible(
+                  child: Text(
+                    _format.minimumValueDescription,
+                    style: const TextStyle(fontSize: 16),
+                  ),
                 ),
-              ),
-              Slider.adaptive(
-                value: result,
-                onChanged: (double value) {
-                  setState(() {
-                    onChange(value);
-                  });
-                },
-                min: _scaleAnswerFormat.minimumValue,
-                max: _scaleAnswerFormat.maximumValue,
-                activeColor: Theme.of(context).primaryColor,
-                divisions:
-                    (_scaleAnswerFormat.maximumValue -
-                        _scaleAnswerFormat.minimumValue) ~/
-                    _scaleAnswerFormat.step,
-                label: result.toString(),
-              ),
-            ],
+                Flexible(
+                  child: Text(
+                    _format.maximumValueDescription,
+                    style: const TextStyle(fontSize: 16),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Slider.adaptive(
+            value: selection,
+            onChanged: select,
+            min: _format.minimumValue,
+            max: _format.maximumValue,
+            activeColor: Theme.of(context).primaryColor,
+            divisions: _format.step > 0
+                ? math.max(1, (range / _format.step).round())
+                : null,
+            label: label,
           ),
         ],
       ),
     );
-  }
-
-  @override
-  bool isValid(double? result) {
-    return true;
   }
 }

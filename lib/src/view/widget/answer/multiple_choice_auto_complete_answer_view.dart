@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart' hide Step;
 import 'package:flutter/scheduler.dart';
+import 'package:survey_kit/src/configuration/survey_configuration.dart';
 import 'package:survey_kit/src/model/answer/multiple_choice_auto_complete_answer_format.dart';
 import 'package:survey_kit/src/model/answer/text_choice.dart';
 import 'package:survey_kit/src/model/result/step_result.dart';
@@ -62,6 +63,7 @@ class _AutoComplete extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final labels = SurveyConfiguration.maybeOf(context)?.localizations;
     return Autocomplete<TextChoice>(
       fieldViewBuilder:
           (context, textEditingController, focusNode, onFieldSubmitted) =>
@@ -70,11 +72,14 @@ class _AutoComplete extends StatelessWidget {
                 focusNode: focusNode,
                 decoration: InputDecoration(
                   contentPadding: const EdgeInsets.symmetric(horizontal: 32),
-                  labelText: 'Search',
-                  hintText: 'Type here to search',
+                  labelText: labels?['search'] ?? 'Search',
+                  hintText: labels?['searchHint'] ?? 'Type here to search',
                   suffixIcon: IconButton(
                     padding: EdgeInsets.zero,
                     icon: const Icon(Icons.clear),
+                    tooltip: MaterialLocalizations.of(
+                      context,
+                    ).clearButtonTooltip,
                     onPressed: () {
                       textEditingController.clear();
                     },
@@ -131,6 +136,9 @@ class _OptionsViewBuilder extends StatelessWidget {
           itemCount: options.length,
           itemBuilder: (BuildContext context, int index) {
             final option = options.elementAt(index);
+            final selected = selectedChoices.any(
+              (item) => item.id == option.id,
+            );
             return InkWell(
               onTap: () {
                 onSelected(option);
@@ -148,17 +156,19 @@ class _OptionsViewBuilder extends StatelessWidget {
                       }
                     });
                   }
-                  return Container(
-                    color: highlight ? Theme.of(context).focusColor : null,
-                    padding: const EdgeInsets.all(16.0),
-                    margin: const EdgeInsets.only(right: 16),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(option.text),
-                        if (selectedChoices.any((item) => item.id == option.id))
-                          const Icon(Icons.done),
-                      ],
+                  return Semantics(
+                    checked: selected,
+                    child: Container(
+                      color: highlight ? Theme.of(context).focusColor : null,
+                      padding: const EdgeInsets.all(16.0),
+                      margin: const EdgeInsets.only(right: 16),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(child: Text(option.text)),
+                          if (selected) const Icon(Icons.done),
+                        ],
+                      ),
                     ),
                   );
                 },

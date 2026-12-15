@@ -3,7 +3,7 @@ import 'package:survey_kit/src/model/answer/boolean_answer_format.dart';
 import 'package:survey_kit/src/model/result/step_result.dart';
 import 'package:survey_kit/src/model/step.dart';
 import 'package:survey_kit/src/view/widget/answer/answer_question_text.dart';
-import 'package:survey_kit/src/view/widget/answer/choice_answer_state.dart';
+import 'package:survey_kit/src/view/widget/answer/answer_state.dart';
 import 'package:survey_kit/src/view/widget/answer/selection_list_tile.dart';
 
 class BooleanAnswerView extends StatefulWidget {
@@ -21,7 +21,7 @@ class BooleanAnswerView extends StatefulWidget {
 }
 
 class _BooleanAnswerViewState
-    extends ChoiceAnswerState<BooleanAnswerView, BooleanResult?> {
+    extends AnswerState<BooleanAnswerView, BooleanResult?> {
   late final _answerFormat =
       widget.questionStep.answerFormat! as BooleanAnswerFormat;
 
@@ -46,11 +46,13 @@ class _BooleanAnswerViewState
         if (questionText != null) AnswerQuestionText(text: questionText),
         const Divider(color: Colors.grey),
         SelectionListTile(
+          inMutuallyExclusiveGroup: true,
           text: _answerFormat.positiveAnswer,
           onTap: () => _toggle(BooleanResult.positive),
           isSelected: selection == BooleanResult.positive,
         ),
         SelectionListTile(
+          inMutuallyExclusiveGroup: true,
           text: _answerFormat.negativeAnswer,
           onTap: () => _toggle(BooleanResult.negative),
           isSelected: selection == BooleanResult.negative,

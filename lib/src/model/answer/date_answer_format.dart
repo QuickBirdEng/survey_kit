@@ -24,8 +24,8 @@ class DateAnswerFormat extends AnswerFormat {
     super.question,
     super.answerType = DateAnswerFormat.type,
   }) : assert(
-         minDate == null || maxDate == null || minDate.isBefore(maxDate),
-         'mindate must be before maxdate',
+         minDate == null || maxDate == null || !minDate.isAfter(maxDate),
+         'minDate must be on or before maxDate',
        ),
        assert(
          defaultDate == null ||

@@ -1,9 +1,7 @@
-import 'package:collection/collection.dart';
 import 'package:flutter/widgets.dart';
-import 'package:survey_kit/src/model/answer/text_choice.dart';
 import 'package:survey_kit/src/view/widget/question_answer.dart';
 
-abstract class ChoiceAnswerState<W extends StatefulWidget, R> extends State<W> {
+abstract class AnswerState<W extends StatefulWidget, R> extends State<W> {
   late R selection;
   bool _edited = false;
   QuestionAnswer? _answer;
@@ -38,15 +36,4 @@ abstract class ChoiceAnswerState<W extends StatefulWidget, R> extends State<W> {
     }
     answer.setIsValid(!answer.step.isMandatory || hasSelection);
   }
-}
-
-TextChoice? matchingChoice(TextChoice selected, Iterable<TextChoice> choices) {
-  return choices.firstWhereOrNull((choice) => choice.id == selected.id) ??
-      choices
-          .where(
-            (choice) =>
-                (choice.value ?? choice.text) ==
-                (selected.value ?? selected.text),
-          )
-          .singleOrNull;
 }

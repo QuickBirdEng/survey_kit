@@ -2,9 +2,8 @@ import 'package:flutter/material.dart' hide Step;
 import 'package:survey_kit/src/model/answer/text_answer_format.dart';
 import 'package:survey_kit/src/model/result/step_result.dart';
 import 'package:survey_kit/src/model/step.dart';
-import 'package:survey_kit/src/util/measure_date_state_mixin.dart';
-import 'package:survey_kit/src/view/widget/answer/answer_mixin.dart';
 import 'package:survey_kit/src/view/widget/answer/answer_question_text.dart';
+import 'package:survey_kit/src/view/widget/answer/answer_state.dart';
 import 'package:survey_kit/src/view/widget/decoration/input_decoration.dart';
 
 class TextAnswerView extends StatefulWidget {
@@ -21,62 +20,38 @@ class TextAnswerView extends StatefulWidget {
   _TextAnswerViewState createState() => _TextAnswerViewState();
 }
 
-class _TextAnswerViewState extends State<TextAnswerView>
-    with MeasureDateStateMixin, AnswerMixin<TextAnswerView, String> {
-  late final TextAnswerFormat _textAnswerFormat;
-
-  late final TextEditingController _controller;
+class _TextAnswerViewState extends AnswerState<TextAnswerView, String> {
+  late final _format = widget.questionStep.answerFormat! as TextAnswerFormat;
+  late final _pattern = _format.validationRegEx == null
+      ? null
+      : RegExp(_format.validationRegEx!);
 
   @override
   void initState() {
     super.initState();
-    _controller = TextEditingController();
-    _controller.text = widget.result?.result as String? ?? '';
-    final answer = widget.questionStep.answerFormat;
-    if (answer == null) {
-      throw Exception('TextAnswerFormat is null');
-    }
-    _textAnswerFormat = answer as TextAnswerFormat;
-    isValid(_controller.text);
+    selection = widget.result?.result as String? ?? '';
   }
 
   @override
-  bool isValid(String? text) {
-    if (text == null) {
-      return false;
-    }
-    if (_textAnswerFormat.validationRegEx != null) {
-      final regExp = RegExp(_textAnswerFormat.validationRegEx!);
-      return regExp.hasMatch(text);
-    } else {
-      return true;
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
+  bool get hasSelection => _pattern?.hasMatch(selection) ?? true;
 
   @override
   Widget build(BuildContext context) {
-    final questionText = widget.questionStep.answerFormat?.question;
-
+    final maxLines = _format.maxLines ?? 1;
     return Column(
       children: [
-        if (questionText != null) AnswerQuestionText(text: questionText),
-        Container(
-          width: MediaQuery.of(context).size.width,
-          height: 50.0,
-          child: TextField(
-            textInputAction: TextInputAction.next,
-            autofocus: true,
-            decoration: textFieldInputDecoration(hint: _textAnswerFormat.hint),
-            controller: _controller,
-            textAlign: TextAlign.center,
-            onChanged: onChange,
-          ),
+        if (_format.question case final question?)
+          AnswerQuestionText(text: question),
+        TextFormField(
+          initialValue: selection,
+          maxLines: maxLines,
+          textInputAction: maxLines > 1
+              ? TextInputAction.newline
+              : TextInputAction.next,
+          autofocus: true,
+          decoration: textFieldInputDecoration(hint: _format.hint),
+          textAlign: TextAlign.center,
+          onChanged: select,
         ),
       ],
     );

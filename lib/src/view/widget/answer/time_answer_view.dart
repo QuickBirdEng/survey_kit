@@ -4,9 +4,8 @@ import 'package:survey_kit/src/model/answer/time_answer_format.dart';
 import 'package:survey_kit/src/model/result/step_result.dart';
 import 'package:survey_kit/src/model/result/time_result.dart';
 import 'package:survey_kit/src/model/step.dart';
-import 'package:survey_kit/src/util/measure_date_state_mixin.dart';
-import 'package:survey_kit/src/view/widget/answer/answer_mixin.dart';
 import 'package:survey_kit/src/view/widget/answer/answer_question_text.dart';
+import 'package:survey_kit/src/view/widget/answer/answer_state.dart';
 
 class TimeAnswerView extends StatefulWidget {
   final Step questionStep;
@@ -22,66 +21,49 @@ class TimeAnswerView extends StatefulWidget {
   _TimeAnswerViewState createState() => _TimeAnswerViewState();
 }
 
-class _TimeAnswerViewState extends State<TimeAnswerView>
-    with MeasureDateStateMixin, AnswerMixin<TimeAnswerView, TimeResult> {
-  late TimeAnswerFormat _timeAnswerFormat;
-
-  late final TimeResult initialValue;
-
-  @override
-  bool isValid(TimeResult? result) {
-    if (widget.questionStep.isMandatory) {
-      return result != null;
-    }
-    return true;
-  }
+class _TimeAnswerViewState extends AnswerState<TimeAnswerView, TimeResult?> {
+  late final _format = widget.questionStep.answerFormat! as TimeAnswerFormat;
+  late final DateTime _initialTime;
 
   @override
   void initState() {
     super.initState();
-    final answer = widget.questionStep.answerFormat;
-    if (answer == null) {
-      throw Exception('TimeAnswerFormat is null');
-    }
-    _timeAnswerFormat = answer as TimeAnswerFormat;
+    final defaultTime = _format.defaultValue;
+    selection =
+        widget.result?.result as TimeResult? ??
+        (defaultTime == null ? null : TimeResult(timeOfDay: defaultTime));
+    final time = selection?.timeOfDay ?? TimeOfDay.now();
+    _initialTime = DateTime(2000, 1, 1, time.hour, time.minute);
+  }
 
-    initialValue = widget.result?.result != null
-        ? widget.result?.result as TimeResult
-        : _timeAnswerFormat.defaultValue != null
-        ? TimeResult(timeOfDay: _timeAnswerFormat.defaultValue!)
-        : TimeResult(timeOfDay: TimeOfDay.fromDateTime(DateTime.now()));
+  void _selectTime(DateTime time) {
+    select(TimeResult(timeOfDay: TimeOfDay.fromDateTime(time)));
   }
 
   @override
-  void onChange(TimeResult? result) {
-    setState(() {
-      super.onChange(result);
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final questionText = widget.questionStep.answerFormat?.question;
-
-    return
-    // TODO(marvin): Create new time picker,
-    Column(
-      children: [
-        if (questionText != null) AnswerQuestionText(text: questionText),
-        _iosTimePicker(initialValue),
-      ],
-    );
-  }
-
-  Widget _iosTimePicker(TimeResult timeResult) {
-    return Container(
-      width: double.infinity,
-      height: 450.0,
-      child: CupertinoDatePicker(
-        mode: CupertinoDatePickerMode.time,
-        onDateTimeChanged: (time) =>
-            onChange(TimeResult(timeOfDay: TimeOfDay.fromDateTime(time))),
+  Widget build(BuildContext context) => Column(
+    children: [
+      if (_format.question case final question?)
+        AnswerQuestionText(text: question),
+      SizedBox(
+        width: double.infinity,
+        height: 450,
+        child: CupertinoDatePicker(
+          mode: CupertinoDatePickerMode.time,
+          initialDateTime: _initialTime,
+          use24hFormat: MediaQuery.alwaysUse24HourFormatOf(context),
+          onDateTimeChanged: _selectTime,
+        ),
       ),
-    );
-  }
+      if (selection == null)
+        TextButton.icon(
+          icon: Icon(
+            Icons.check,
+            semanticLabel: MaterialLocalizations.of(context).okButtonLabel,
+          ),
+          label: Text(TimeOfDay.fromDateTime(_initialTime).format(context)),
+          onPressed: () => _selectTime(_initialTime),
+        ),
+    ],
+  );
 }

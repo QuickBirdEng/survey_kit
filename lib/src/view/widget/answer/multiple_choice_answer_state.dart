@@ -1,12 +1,14 @@
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
+import 'package:survey_kit/src/configuration/survey_configuration.dart';
 import 'package:survey_kit/src/model/answer/text_choice.dart';
 import 'package:survey_kit/src/view/widget/answer/answer_question_text.dart';
-import 'package:survey_kit/src/view/widget/answer/choice_answer_state.dart';
+import 'package:survey_kit/src/view/widget/answer/answer_state.dart';
+import 'package:survey_kit/src/view/widget/answer/choice_matching.dart';
 import 'package:survey_kit/src/view/widget/answer/selection_list_tile.dart';
 
 abstract class MultipleChoiceAnswerState<W extends StatefulWidget>
-    extends ChoiceAnswerState<W, List<TextChoice>> {
+    extends AnswerState<W, List<TextChoice>> {
   static const _otherId = 'Other';
 
   @override
@@ -51,6 +53,7 @@ abstract class MultipleChoiceAnswerState<W extends StatefulWidget>
     required bool otherField,
     Widget? search,
   }) {
+    final labels = SurveyConfiguration.maybeOf(context)?.localizations;
     final extraChoices = selection.where(
       (item) =>
           (!otherField || item.id != _otherId) &&
@@ -79,9 +82,10 @@ abstract class MultipleChoiceAnswerState<W extends StatefulWidget>
                       ?.text,
                   onChanged: _updateOther,
                   decoration: InputDecoration(
-                    labelText: 'Other',
+                    labelText: labels?['other'] ?? 'Other',
                     labelStyle: Theme.of(context).textTheme.headlineSmall,
-                    hintText: 'Write other information here',
+                    hintText:
+                        labels?['otherHint'] ?? 'Write other information here',
                     floatingLabelBehavior: FloatingLabelBehavior.always,
                   ),
                 ),

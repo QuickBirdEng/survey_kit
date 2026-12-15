@@ -13,66 +13,58 @@ class SurveyProgress extends StatefulWidget {
 class _SurveyProgressState extends State<SurveyProgress> {
   @override
   Widget build(BuildContext context) {
-    final progressbarConfiguration = SurveyConfiguration.of(
-      context,
-    ).surveyProgressConfiguration;
-    return StreamBuilder<SurveyState>(
-      stream: SurveyStateProvider.of(context).surveyStateStream.stream,
-      builder: (context, snapshot) {
-        if (snapshot.data == null || snapshot.data is! PresentingSurveyState) {
-          return const SizedBox.shrink();
-        }
+    final survey = SurveyConfiguration.of(context);
+    final config = survey.surveyProgressConfiguration;
+    final state = SurveyStateProvider.of(context).state;
+    if (!config.showProgressbar ||
+        state is! PresentingSurveyState ||
+        state.stepCount <= 0 ||
+        state.currentStepIndex < 0) {
+      return const SizedBox.shrink();
+    }
 
-        final state = snapshot.data! as PresentingSurveyState;
+    final current = state.currentStepIndex + 1;
+    final label =
+        (survey.localizations?['progress'] ?? 'Step {current} of {total}')
+            .replaceAll('{current}', current.toString())
+            .replaceAll('{total}', state.stepCount.toString());
 
-        return Padding(
-          padding: progressbarConfiguration.padding,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              if (progressbarConfiguration.showLabel &&
-                  progressbarConfiguration.label != null)
-                progressbarConfiguration.label!(
-                  state.currentStepIndex.toString(),
-                  state.stepCount.toString(),
-                )
-              else
-                const SizedBox.shrink(),
-              ClipRRect(
-                borderRadius:
-                    progressbarConfiguration.borderRadius ??
-                    BorderRadius.circular(14.0),
-                child: Stack(
-                  children: [
-                    Container(
-                      width: MediaQuery.of(context).size.width,
-                      height: progressbarConfiguration.height,
-                      color: progressbarConfiguration.progressbarColor,
-                    ),
-                    LayoutBuilder(
-                      builder: (context, constraints) {
-                        return AnimatedContainer(
-                          duration: const Duration(milliseconds: 300),
-                          curve: Curves.linear,
-                          width:
-                              (state.currentStepIndex + 1) /
-                              state.stepCount *
-                              constraints.maxWidth,
-                          height: progressbarConfiguration.height,
-                          color:
-                              progressbarConfiguration.valueProgressbarColor ??
-                              Theme.of(context).primaryColor,
-                        );
-                      },
-                    ),
-                  ],
+    return Semantics(
+      container: true,
+      liveRegion: true,
+      label: label,
+      excludeSemantics: true,
+      child: Padding(
+        padding: config.padding,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (config.showLabel && config.label != null)
+              config.label!(
+                state.currentStepIndex.toString(),
+                state.stepCount.toString(),
+              ),
+            ClipRRect(
+              borderRadius: config.borderRadius ?? BorderRadius.circular(14),
+              child: Container(
+                height: config.height,
+                width: double.infinity,
+                color: config.progressbarColor,
+                child: AnimatedFractionallySizedBox(
+                  alignment: AlignmentDirectional.centerStart,
+                  widthFactor: current / state.stepCount,
+                  duration: const Duration(milliseconds: 300),
+                  child: ColoredBox(
+                    color:
+                        config.valueProgressbarColor ??
+                        Theme.of(context).primaryColor,
+                  ),
                 ),
               ),
-            ],
-          ),
-        );
-      },
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

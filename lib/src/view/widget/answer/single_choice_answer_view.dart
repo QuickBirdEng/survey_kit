@@ -4,7 +4,8 @@ import 'package:survey_kit/src/model/answer/text_choice.dart';
 import 'package:survey_kit/src/model/result/step_result.dart';
 import 'package:survey_kit/src/model/step.dart';
 import 'package:survey_kit/src/view/widget/answer/answer_question_text.dart';
-import 'package:survey_kit/src/view/widget/answer/choice_answer_state.dart';
+import 'package:survey_kit/src/view/widget/answer/answer_state.dart';
+import 'package:survey_kit/src/view/widget/answer/choice_matching.dart';
 import 'package:survey_kit/src/view/widget/answer/selection_list_tile.dart';
 
 class SingleChoiceAnswerView extends StatefulWidget {
@@ -22,7 +23,7 @@ class SingleChoiceAnswerView extends StatefulWidget {
 }
 
 class _SingleChoiceAnswerViewState
-    extends ChoiceAnswerState<SingleChoiceAnswerView, TextChoice?> {
+    extends AnswerState<SingleChoiceAnswerView, TextChoice?> {
   late final _format =
       widget.questionStep.answerFormat! as SingleChoiceAnswerFormat;
 
@@ -49,6 +50,7 @@ class _SingleChoiceAnswerViewState
           const Divider(color: Colors.grey),
           for (final choice in _format.textChoices)
             SelectionListTile(
+              inMutuallyExclusiveGroup: true,
               text: choice.text,
               onTap: () => select(selection?.id == choice.id ? null : choice),
               isSelected: selection?.id == choice.id,
