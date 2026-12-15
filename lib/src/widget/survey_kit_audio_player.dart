@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:rxdart/rxdart.dart';
+import 'package:survey_kit/src/configuration/survey_configuration.dart';
 
 class SurveyKitAudioPlayer extends StatefulWidget {
   final String audioUrl;
@@ -15,113 +17,191 @@ class SurveyKitAudioPlayer extends StatefulWidget {
 
 class _SurveyKitAudioPlayerState extends State<SurveyKitAudioPlayer>
     with WidgetsBindingObserver {
-  late final AudioPlayer _audioPlayer;
+  AudioPlayer? _audioPlayer;
+  StreamSubscription<PlayerException>? _errors;
+  Stream<PositionData>? _positions;
 
   @override
   void initState() {
     super.initState();
-    _audioPlayer = AudioPlayer();
-    _audioPlayer.setUrl(widget.audioUrl);
+    WidgetsBinding.instance.addObserver(this);
+    _load();
+  }
+
+  @override
+  void didUpdateWidget(SurveyKitAudioPlayer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.audioUrl != oldWidget.audioUrl) {
+      _load();
+    }
+  }
+
+  void _load() {
+    _release();
+    if (widget.audioUrl.trim().isEmpty ||
+        Uri.tryParse(widget.audioUrl) == null) {
+      return;
+    }
+    final player = AudioPlayer();
+    _audioPlayer = player;
+    _errors = player.errorStream.listen((_) => _fail(player));
+    unawaited(_initialize(player));
+  }
+
+  Future<void> _initialize(AudioPlayer player) async {
+    try {
+      await player.setUrl(widget.audioUrl);
+      if (!mounted || player != _audioPlayer) {
+        return;
+      }
+      setState(() {
+        _positions =
+            Rx.combineLatest3<Duration, Duration, Duration?, PositionData>(
+              player.positionStream,
+              player.bufferedPositionStream,
+              player.durationStream,
+              (position, buffered, duration) =>
+                  PositionData(position, buffered, duration ?? Duration.zero),
+            );
+      });
+    } catch (_) {
+      _fail(player);
+    }
+  }
+
+  void _fail(AudioPlayer player) {
+    if (mounted && player == _audioPlayer) {
+      setState(_release);
+    }
+  }
+
+  void _release() {
+    final player = _audioPlayer;
+    _audioPlayer = null;
+    _positions = null;
+    unawaited(_errors?.cancel());
+    _errors = null;
+    unawaited(
+      player?.dispose().catchError((Object error) {
+        debugPrint('Could not release audio player (${error.runtimeType}).');
+      }),
+    );
   }
 
   @override
   void dispose() {
-    _audioPlayer.dispose();
+    WidgetsBinding.instance.removeObserver(this);
+    _release();
     super.dispose();
   }
 
-  Stream<PositionData> get _positionDataStream =>
-      Rx.combineLatest3<Duration, Duration, Duration?, PositionData>(
-        _audioPlayer.positionStream,
-        _audioPlayer.bufferedPositionStream,
-        _audioPlayer.durationStream,
-        (position, bufferedPosition, duration) =>
-            PositionData(position, bufferedPosition, duration ?? Duration.zero),
-      );
+  void _perform(AudioPlayer player, Future<void> action) {
+    unawaited(action.catchError((Object _) => _fail(player)));
+  }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused) {
-      // Release the player's resources when not in use. We use "stop" so that
-      // if the app resumes later, it will still remember what position to
-      // resume from.
-      _audioPlayer.stop();
+    final player = _audioPlayer;
+    if (state == AppLifecycleState.paused && player != null && player.playing) {
+      _perform(player, player.stop());
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
+    final labels = SurveyConfiguration.maybeOf(context)?.localizations;
+    final player = _audioPlayer;
+    if (player == null) {
+      return Center(
+        heightFactor: 1,
+        child: TextButton.icon(
+          onPressed: () => setState(_load),
+          icon: const Icon(Icons.refresh),
+          label: Text(labels?['audioRetry'] ?? 'Could not load audio. Retry'),
+        ),
+      );
+    }
+    final positions = _positions;
+    if (positions == null) {
+      return SizedBox(
+        height: 74,
+        child: Center(
+          child: CircularProgressIndicator(
+            semanticsLabel: labels?['audioLoading'] ?? 'Loading audio',
+          ),
+        ),
+      );
+    }
     return Container(
       height: 74,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(18),
-        color: theme.colorScheme.primary.withValues(alpha: .1),
+        color: Theme.of(context).colorScheme.primary.withValues(alpha: .1),
       ),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
         children: [
           StreamBuilder<PlayerState>(
-            stream: _audioPlayer.playerStateStream,
+            stream: player.playerStateStream,
+            initialData: player.playerState,
             builder: (context, snapshot) {
-              final playerState = snapshot.data;
-              final processingState = playerState?.processingState;
-              final playing = playerState?.playing;
-
-              if (processingState == ProcessingState.loading ||
-                  processingState == ProcessingState.buffering) {
-                return Container(
-                  margin: const EdgeInsets.all(8.0),
-                  width: 48,
-                  height: 48,
-                  child: const CircularProgressIndicator(),
+              final state = snapshot.requireData;
+              if (state.processingState == ProcessingState.loading ||
+                  state.processingState == ProcessingState.buffering) {
+                return Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: CircularProgressIndicator(
+                    semanticsLabel: labels?['audioLoading'] ?? 'Loading audio',
+                  ),
                 );
               }
-              if (playing != true) {
+              if (!state.playing) {
                 return AudioActionButton(
                   icon: Icons.play_arrow,
-                  onPressed: _audioPlayer.play,
+                  tooltip: labels?['audioPlay'] ?? 'Play audio',
+                  onPressed: () => _perform(player, player.play()),
                 );
               }
-
-              if (processingState != ProcessingState.completed) {
+              if (state.processingState == ProcessingState.completed) {
                 return AudioActionButton(
-                  icon: Icons.pause,
-                  onPressed: _audioPlayer.pause,
+                  icon: Icons.replay,
+                  tooltip: labels?['audioReplay'] ?? 'Replay audio',
+                  onPressed: () => _perform(player, player.seek(Duration.zero)),
                 );
               }
               return AudioActionButton(
-                icon: Icons.replay,
-                onPressed: () => _audioPlayer.seek(Duration.zero),
+                icon: Icons.pause,
+                tooltip: labels?['audioPause'] ?? 'Pause audio',
+                onPressed: () => _perform(player, player.pause()),
               );
             },
           ),
           Expanded(
             child: StreamBuilder<PositionData>(
-              stream: _positionDataStream,
+              stream: positions,
               builder: (context, snapshot) {
-                final positionData = snapshot.data;
-                return SeekBar(
-                  duration: positionData?.duration ?? Duration.zero,
-                  position: positionData?.position ?? Duration.zero,
-                  bufferedPosition:
-                      positionData?.bufferedPosition ?? Duration.zero,
-                  onChangeEnd: _audioPlayer.seek,
+                final data = snapshot.data;
+                final duration = data?.duration ?? Duration.zero;
+                final position = data?.position ?? Duration.zero;
+                final remaining = duration - position;
+                return Row(
+                  children: [
+                    Expanded(
+                      child: SeekBar(
+                        duration: duration,
+                        position: position,
+                        bufferedPosition:
+                            data?.bufferedPosition ?? Duration.zero,
+                        onChangeEnd: (value) =>
+                            _perform(player, player.seek(value)),
+                      ),
+                    ),
+                    Text(
+                      (remaining.isNegative ? Duration.zero : remaining).text,
+                    ),
+                  ],
                 );
               },
             ),
-          ),
-          StreamBuilder<PositionData>(
-            stream: _positionDataStream,
-            builder: (context, snapshot) {
-              final positionData = snapshot.data;
-              final remaining =
-                  (positionData?.duration ?? Duration.zero) -
-                  (positionData?.position ?? Duration.zero);
-
-              return Text(remaining.text);
-            },
           ),
           const SizedBox(width: 24),
         ],
@@ -143,16 +223,19 @@ class AudioActionButton extends StatelessWidget {
     super.key,
     required this.onPressed,
     required this.icon,
+    this.tooltip,
   });
 
   final VoidCallback onPressed;
 
   final IconData icon;
+  final String? tooltip;
 
   @override
   Widget build(BuildContext context) {
     return IconButton(
       icon: Icon(icon),
+      tooltip: tooltip,
       iconSize: 38.0,
       onPressed: onPressed,
       splashColor: Colors.transparent,
