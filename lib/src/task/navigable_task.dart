@@ -1,5 +1,6 @@
 import 'package:survey_kit/src/model/step.dart';
 import 'package:survey_kit/src/navigator/rules/navigation_rule.dart';
+import 'package:survey_kit/src/navigator/rules/step_identifier.dart';
 import 'package:survey_kit/src/task/task.dart';
 
 /// Definition of task which can handle routing between [Tasks]
@@ -36,27 +37,20 @@ class NavigableTask extends Task {
   factory NavigableTask.fromJson(Map<String, dynamic> json) {
     final navigationRules = <String, NavigationRule>{};
 
-    if (json['rules'] != null) {
-      final rules = json['rules'] as List;
-      for (final rule in rules) {
-        navigationRules.putIfAbsent(
-          ((rule as Map<String, dynamic>)['triggerStepIdentifier']
-                  as Map<String, dynamic>)['id']
-              as String,
-          () => NavigationRule.fromJson(rule),
-        );
-      }
+    final rules = json['rules'] as List<dynamic>? ?? [];
+    for (final rule in rules.cast<Map<String, dynamic>>()) {
+      navigationRules.putIfAbsent(
+        stepIdentifierFromJson(rule['triggerStepIdentifier']),
+        () => NavigationRule.fromJson(rule),
+      );
     }
 
     return NavigableTask(
       id: json['id'] as String,
-      steps: json['steps'] != null
-          ? (json['steps'] as List)
-                .map(
-                  (dynamic step) => Step.fromJson(step as Map<String, dynamic>),
-                )
-                .toList()
-          : [],
+      steps: [
+        for (final step in json['steps'] as List<dynamic>? ?? [])
+          Step.fromJson(step as Map<String, dynamic>),
+      ],
       navigationRules: navigationRules,
     );
   }

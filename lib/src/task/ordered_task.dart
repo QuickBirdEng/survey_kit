@@ -15,11 +15,10 @@ class OrderedTask extends Task {
 
   factory OrderedTask.fromJson(Map<String, dynamic> json) => OrderedTask(
     id: json['id'] as String,
-    steps: json['steps'] != null
-        ? (json['steps'] as List<Map<String, dynamic>>)
-              .map(Step.fromJson)
-              .toList()
-        : [],
+    steps: [
+      for (final step in json['steps'] as List<dynamic>? ?? [])
+        Step.fromJson(step as Map<String, dynamic>),
+    ],
   );
 
   @override
