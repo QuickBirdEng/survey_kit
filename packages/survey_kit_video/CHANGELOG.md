@@ -1,4 +1,9 @@
-# Unreleased
+# 2.0.0-rc.1
+
+- Handle failed loads, retries, source changes and disposal on native platforms and the web.
+- Cover browser video events and native player errors in regression tests.
+
+# 2.0.0-beta4
 
 - **FIX**: Load failures are reported through `FlutterError.reportError` so
   host crash reporting sees them.
@@ -9,10 +14,7 @@
   respects per-player settings for repeated URLs.
 - **FIX**: The native player reloads when its URL or options change and offers
   a retry when loading fails.
-
-# 2.0.0-beta4
-
-- **CHORE**: Now developed and tested against Flutter 3.47.2 / Dart 3.13.2.
+- **CHORE**: Now developed and tested against Flutter 3.47.7.
 - **BREAKING** **CHORE**: Requires Dart `^3.12.0` / Flutter `>=3.44.0`, which
   is forced by `video_player` 2.14.0. Apps on older Flutter versions must stay
   on 2.0.0-beta3 or raise their SDK.

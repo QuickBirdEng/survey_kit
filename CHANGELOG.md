@@ -1,11 +1,15 @@
-# Unreleased
+# 2.0.0-rc.1
+
+- Prepare the core and all three plugins for the first 2.0 release candidate. See the [migration guide](MIGRATION.md#17-upgrading-from-beta4).
+- Prevent duplicate navigation and completion callbacks, preserve timestamps in JSON and improve keyboard and screen reader support.
+- Fix media cleanup and retry when a player fails or its source changes.
+- Refresh the workspace lockfile and Flutter pin to 3.47.9. Run browser video tests in CI.
+
+# 2.0.0-beta4
 
 - **FIX** (`survey_kit`): Broad correctness pass over answer views, JSON
   serialization and navigation, with several breaking API changes. See
   `packages/survey_kit/CHANGELOG.md` and section 16 of `MIGRATION.md`.
-- **CHORE**: Bumped the `.fvmrc` Flutter pin to 3.47.7 and refreshed the
-  workspace lockfile to the latest compatible versions. Published constraint
-  floors are unchanged.
 - **CHORE**: CI now checks formatting and that generated code is up to date,
   and uses `actions/checkout@v6`.
 - **CHORE**: CI also builds the example for web with `--wasm`. The publish
@@ -40,10 +44,7 @@
   `^2.0.0-beta4` and covers sections 8 and 9.
 - **CHORE**: The example app adds a JSON-defined survey that uses every
   content type and plugin, and smoke tests for both surveys.
-
-# 2.0.0-beta4
-
-- **CHORE**: Upgraded the toolchain to Flutter 3.47.2 / Dart 3.13.2 (`.fvmrc`
+- **CHORE**: Upgraded the toolchain to Flutter 3.47.7 (`.fvmrc`
   pin bumped from 3.41.4). CI now derives its Flutter version from `.fvmrc`
   instead of tracking `stable`, and runs `melos` from the workspace lockfile
   rather than a globally activated copy.

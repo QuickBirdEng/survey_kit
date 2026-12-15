@@ -1,4 +1,11 @@
-# Unreleased
+# 2.0.0-rc.1
+
+- Prevent duplicate or stale navigation callbacks and close the survey view after cancellation or completion.
+- Preserve microseconds in result timestamps and explicit null text validators when decoding JSON.
+- Support single-day date ranges, confirming a picker without scrolling, fractional scale steps and multiline input. Reject non-finite numeric answers.
+- Improve keyboard selection, progress announcements, Back navigation and large text layouts.
+
+# 2.0.0-beta4
 
 - **BREAKING**: `StepResult.toJson` emits JSON-safe values plus a `resultType`
   discriminator that `fromJson` uses to restore the typed value. JSON without
@@ -77,10 +84,7 @@
   `dart.library.js_interop`, so it works when compiled to Wasm.
 - **DOCS**: Fixed the README branching sample (`choices:`), the localization
   setup, the answer format list and image links.
-
-# 2.0.0-beta4
-
-- **CHORE**: Now developed and tested against Flutter 3.47.2 / Dart 3.13.2.
+- **CHORE**: Now developed and tested against Flutter 3.47.7.
   The `environment` constraints are corrected to what dependencies actually
   require: Dart `^3.9.0` / Flutter `>=3.35.0`. The previous
   `flutter: ">=2.0.0"` floor was inaccurate.

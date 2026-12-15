@@ -1,4 +1,9 @@
-# Unreleased
+# 2.0.0-rc.1
+
+- Release replaced audio players, ignore stale events and handle failed loads and playback controls.
+- Improve loading, retry and playback labels for assistive technology.
+
+# 2.0.0-beta4
 
 - **FIX**: Load failures are reported through `FlutterError.reportError` so
   host crash reporting sees them.
@@ -7,10 +12,7 @@
 - **FIX**: Shows a loading indicator, and an error state with retry when the
   audio fails to load. Replays from the start after completion, clamps the
   seek bar, renders `externalLink` and reloads when the URL changes.
-
-# 2.0.0-beta4
-
-- **CHORE**: Now developed and tested against Flutter 3.47.2 / Dart 3.13.2.
+- **CHORE**: Now developed and tested against Flutter 3.47.7.
   The `environment` constraints are corrected to Dart `^3.9.0` / Flutter
   `>=3.35.0`; the previous `flutter: ">=2.0.0"` floor was inaccurate.
 - **CHORE**: Dependency upgrades — `just_audio` 0.10.6, `json_annotation`

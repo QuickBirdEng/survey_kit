@@ -21,17 +21,18 @@ safely.
 13. Rename `BooleanAnswerFormat.result` → `BooleanAnswerFormat.defaultValue`.
 14. Update `SurveyController` override callbacks to accept a `proceed` parameter.
 15. Update `QuestionAnswer` usage in custom `stepShell` (if applicable).
-16. Coming from 2.0.0-beta4: apply the follow-up changes in section 16.
+16. Coming from 2.0.0-beta3 or a pre-release `develop` build: apply the changes in section 16.
+17. For the release candidate, check the behavior changes in section 17.
 
 ## 1) Dependencies
 
 ```yaml
 dependencies:
-  survey_kit: ^2.0.0-beta4
+  survey_kit: ^2.0.0-rc.1
   # add only what you use:
-  survey_kit_audio: ^2.0.0-beta4
-  survey_kit_video: ^2.0.0-beta4
-  survey_kit_lottie: ^2.0.0-beta4
+  survey_kit_audio: ^2.0.0-rc.1
+  survey_kit_video: ^2.0.0-rc.1
+  survey_kit_lottie: ^2.0.0-rc.1
 ```
 
 ## 2) Task API Rename (Breaking)
@@ -459,7 +460,7 @@ stepShell: (step, answerWidget, context) {
 },
 ```
 
-## 16) Changes after 2.0.0-beta4
+## 16) Further changes in 2.0.0-beta4
 
 ### Closing a survey
 
@@ -524,6 +525,16 @@ Content `toJson` now writes `type`, and `Content.fromJson` throws a
 `SurveyProgressConfiguration.progressbarColor` (the track) defaults to the
 theme's `surfaceContainerHighest` when omitted; `valueProgressbarColor`
 defaults to `primary`.
+
+## 17) Upgrading from beta4
+
+Update the core and any media plugins you use to `2.0.0-rc.1`. The public constructor signatures and declared SDK minimums are unchanged from beta4.
+
+- Handle the result in `onResult` by closing the survey route or showing a completion view. Completed and cancelled surveys remove their question controls.
+- Call a controller's `proceed` callback once. SurveyKit ignores repeated calls and calls made after the step has changed or the widget has been disposed.
+- Accept ISO 8601 timestamps with up to six fractional digits. The field names and the beta4 `resultType` representation stay the same. A missing text validator keeps the default. An explicit JSON null disables that pattern. Mandatory fields still require a nonblank answer.
+- Review fractional slider steps and date and time pickers. Users can confirm the initial picker value without scrolling. An untouched optional picker remains unanswered.
+- The default progress indicator announces a percentage. The optional `progress` translation accepts `{current}` and `{total}` for spoken step counts.
 
 ## Notes
 
