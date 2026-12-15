@@ -185,11 +185,16 @@ final task = NavigableTask(id: 'guide-feedback', steps: steps)
 When someone goes back and takes a different branch, the completed survey includes only answers from the final path. Answers from earlier branches stay available while navigating so users can return to them.
 
 ### Export the results to JSON
-Use `jsonEncode` from `dart:convert` to serialize a feedback result.
+Use `dart:convert` to store and restore a survey result with the built-in answer formats.
 
 ```dart
 String encodeFeedback(SurveyResult result) => jsonEncode(result.toJson());
+
+SurveyResult decodeFeedback(String source) =>
+    SurveyResult.fromJson(jsonDecode(source) as Map<String, dynamic>);
 ```
+
+Keep the optional `resultType` field when storing answers. It distinguishes a date, choice or nested result from plain JSON with the same shape. Step content includes a `type` field. Older 1.x exports without these fields are read using the built-in answer format and content fields where possible. Timestamps use UTC, while date answers retain the selected calendar date. Custom widgets, callbacks and custom answer types need app-specific restoration.
 
 ### Style
 SurveyKit uses the surrounding Flutter theme. For example, `textTheme.headlineSmall` styles choice labels and `outlinedButtonTheme` styles the default Next button.

@@ -13,15 +13,8 @@ void main() {
     result: -123.45,
   );
 
-  group('serialisation', () {
-    test(
-      'should work with valid example',
-      skip: 'Serialization issue with Step field',
-      () async {
-        final encodedResult = tResult.toJson();
-        final decodedResult = StepResult<double>.fromJson(encodedResult);
-        expect(tResult, decodedResult);
-      },
-    );
+  test('round-trips the scale answer through JSON', () {
+    final decoded = roundTrip(tResult);
+    expect(decoded, tResult.result);
   });
 }

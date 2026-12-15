@@ -1,5 +1,8 @@
 # Unreleased
 
+- Round-trip built-in answers, nested results and step content through JSON. Preserve UTC timestamps and read older 1.x choice results.
+- Respect explicit null text validation patterns and reject whitespace by default.
+
 - Load ordered and navigable tasks from decoded JSON, including image, styled text and section content.
 - Match conditional rules against the submitted answer. After changing branches, completed surveys only include answers on the final path.
 - Keep single choice, yes/no, multiple choice and autocomplete selections in sync with submitted results. Required choices need a selection before continuing.

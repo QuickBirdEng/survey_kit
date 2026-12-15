@@ -5,7 +5,7 @@ import 'package:survey_kit/survey_kit.dart';
 
 part 'section_content.g.dart';
 
-@JsonSerializable()
+@JsonSerializable(explicitToJson: true)
 class SectionContent extends Content {
   static const type = 'section';
 

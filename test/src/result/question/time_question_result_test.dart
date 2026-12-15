@@ -15,15 +15,21 @@ void main() {
     result: const TimeResult(timeOfDay: TimeOfDay(hour: 14, minute: 59)),
   );
 
-  group('serialisation', () {
-    test(
-      'should work with valid example',
-      skip: 'Serialization issue with Step field',
-      () async {
-        final encodedResult = tResult.toJson();
-        final decodedResult = StepResult<TimeResult>.fromJson(encodedResult);
-        expect(tResult, decodedResult);
-      },
+  test('round-trips the time answer through JSON', () {
+    final decoded = roundTrip(tResult);
+    expect(decoded?.timeOfDay, tResult.result?.timeOfDay);
+  });
+
+  test('supports midnight and rejects out-of-range clock values', () {
+    const midnight = TimeResult(timeOfDay: TimeOfDay(hour: 0, minute: 0));
+    expect(midnight.toJson()['timeOfDay'], '00:00');
+    expect(
+      TimeResult.fromJson(midnight.toJson()).timeOfDay,
+      midnight.timeOfDay,
+    );
+    expect(
+      () => TimeResult.fromJson({'timeOfDay': '25:60'}),
+      throwsFormatException,
     );
   });
 }

@@ -19,8 +19,7 @@ abstract class Content {
   const Content({this.id, required this.contentType});
 
   factory Content.fromJson(Map<String, dynamic> json) {
-    final type = json['type'] as String?;
-    assert(type != null, 'type is required');
+    final type = json['type'] as String? ?? _legacyType(json);
 
     switch (type) {
       case AudioContent.type:
@@ -46,3 +45,15 @@ abstract class Content {
 
   Widget createWidget();
 }
+
+String? _legacyType(Map<String, dynamic> json) => switch (json) {
+  {'textAlign': String(), 'text': String()} => TextContent.type,
+  {'bold': bool(), 'text': String()} => StyledTextContent.type,
+  {'title': Map(), 'text': Map()} => SectionContent.type,
+  {'text': String()} => MarkdownContent.type,
+  {'repeat': bool()} => LottieContent.type,
+  {'autoPlay': bool()} => VideoContent.type,
+  {'fit': _, 'url': String()} => ImageContent.type,
+  {'externalLink': _, 'url': String()} => AudioContent.type,
+  _ => null,
+};

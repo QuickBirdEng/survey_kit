@@ -13,15 +13,8 @@ void main() {
     result: TextChoice(id: 'choice1', value: 'option2', text: 'option2'),
   );
 
-  group('serialisation', () {
-    test(
-      'should work with valid example',
-      skip: 'Serialization issue with Step field',
-      () async {
-        final encodedResult = tResult.toJson();
-        final decodedResult = StepResult<TextChoice>.fromJson(encodedResult);
-        expect(tResult, decodedResult);
-      },
-    );
+  test('round-trips the single choice answer through JSON', () {
+    final decoded = roundTrip(tResult);
+    expect(decoded?.toJson(), tResult.result?.toJson());
   });
 }

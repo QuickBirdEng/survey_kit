@@ -1,12 +1,13 @@
-import 'package:flutter/material.dart' hide Step;
+import 'package:flutter/foundation.dart';
 import 'package:json_annotation/json_annotation.dart';
+import 'package:survey_kit/src/model/result/step_result_codec.dart';
 import 'package:survey_kit/src/model/step.dart';
 import 'package:survey_kit/src/util/datetime_convert.dart';
 
 part 'step_result.g.dart';
 
 @immutable
-@JsonSerializable(genericArgumentFactories: true)
+@JsonSerializable(genericArgumentFactories: true, explicitToJson: true)
 @CustomDateTimeConverter()
 class StepResult<T> {
   final String id;
@@ -37,9 +38,15 @@ class StepResult<T> {
   }
 
   factory StepResult.fromJson(Map<String, dynamic> json) =>
-      _$StepResultFromJson(json, (json) => json as T);
+      _$StepResultFromJson(json, (value) => decodeAnswer<T>(json, value));
 
-  Map<String, dynamic> toJson() => _$StepResultToJson(this, (result) => result);
+  Map<String, dynamic> toJson() {
+    final encoded = encodeAnswer(result);
+    return {
+      ..._$StepResultToJson(this, (_) => encoded.value),
+      'resultType': ?encoded.type,
+    };
+  }
 
   @override
   int get hashCode => id.hashCode ^ startTime.hashCode ^ endTime.hashCode;

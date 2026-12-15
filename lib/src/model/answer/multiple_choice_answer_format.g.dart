@@ -25,7 +25,7 @@ Map<String, dynamic> _$MultipleChoiceAnswerFormatToJson(
 ) => <String, dynamic>{
   'question': instance.question,
   'type': instance.answerType,
-  'textChoices': instance.textChoices,
-  'defaultSelection': instance.defaultSelection,
+  'textChoices': instance.textChoices.map((e) => e.toJson()).toList(),
+  'defaultSelection': instance.defaultSelection?.toJson(),
   'otherField': instance.otherField,
 };

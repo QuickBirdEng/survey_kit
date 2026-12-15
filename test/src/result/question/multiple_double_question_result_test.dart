@@ -17,17 +17,8 @@ void main() {
     ],
   );
 
-  group('serialisation', () {
-    test(
-      'should work with valid example',
-      skip: 'Serialization issue with Step field',
-      () async {
-        final encodedResult = tResult.toJson();
-        final decodedResult = StepResult<List<MultiDouble>>.fromJson(
-          encodedResult,
-        );
-        expect(tResult, decodedResult);
-      },
-    );
+  test('round-trips the multiple double answer through JSON', () {
+    final decoded = roundTrip(tResult);
+    expect(decoded, tResult.result);
   });
 }

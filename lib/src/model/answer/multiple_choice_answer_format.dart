@@ -4,7 +4,7 @@ import 'package:survey_kit/survey_kit.dart';
 
 part 'multiple_choice_answer_format.g.dart';
 
-@JsonSerializable()
+@JsonSerializable(explicitToJson: true)
 class MultipleChoiceAnswerFormat extends AnswerFormat {
   static const String type = 'multi';
 

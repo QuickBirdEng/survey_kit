@@ -10,18 +10,11 @@ void main() {
     endTime: DateTime(2022, 8, 12, 16, 14),
     valueIdentifier: 'date1',
     step: sampleStep,
-    result: DateTime.now(),
+    result: DateTime(2024, 2, 29),
   );
 
-  group('serialisation', () {
-    test(
-      'should work with valid example',
-      skip: 'Serialization issue with Step field',
-      () async {
-        final encodedResult = tResult.toJson();
-        final decodedResult = StepResult<DateTime>.fromJson(encodedResult);
-        expect(tResult, decodedResult);
-      },
-    );
+  test('round-trips the date answer through JSON', () {
+    final decoded = roundTrip(tResult);
+    expect(decoded, tResult.result);
   });
 }

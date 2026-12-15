@@ -16,17 +16,11 @@ void main() {
     ],
   );
 
-  group('serialisation', () {
-    test(
-      'should work with valid example',
-      skip: 'Serialization issue with Step field',
-      () async {
-        final encodedResult = tResult.toJson();
-        final decodedResult = StepResult<List<TextChoice>>.fromJson(
-          encodedResult,
-        );
-        expect(tResult, decodedResult);
-      },
+  test('round-trips the multiple choice answer through JSON', () {
+    final decoded = roundTrip(tResult);
+    expect(
+      decoded?.map((choice) => choice.toJson()),
+      tResult.result?.map((choice) => choice.toJson()),
     );
   });
 }

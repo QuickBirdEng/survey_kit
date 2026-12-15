@@ -4,7 +4,7 @@ import 'package:survey_kit/survey_kit.dart';
 
 part 'text_answer_format.g.dart';
 
-@JsonSerializable()
+@JsonSerializable(createFactory: false)
 class TextAnswerFormat extends AnswerFormat {
   static const String type = 'text';
 
@@ -17,19 +17,26 @@ class TextAnswerFormat extends AnswerFormat {
   /// to allow any type of an answer including an empty one;
   /// set it explicitly to null.
   ///
-  @JsonKey(defaultValue: r'^(?!s*$).+')
   final String? validationRegEx;
 
   const TextAnswerFormat({
     this.maxLines,
     this.hint = '',
-    this.validationRegEx = r'^(?!s*$).+',
+    this.validationRegEx = r'^(?!\s*$).+',
     super.question,
     super.answerType = TextAnswerFormat.type,
   }) : super();
 
   factory TextAnswerFormat.fromJson(Map<String, dynamic> json) =>
-      _$TextAnswerFormatFromJson(json);
+      TextAnswerFormat(
+        maxLines: (json['maxLines'] as num?)?.toInt(),
+        hint: json['hint'] as String? ?? '',
+        validationRegEx: json.containsKey('validationRegEx')
+            ? json['validationRegEx'] as String?
+            : const TextAnswerFormat().validationRegEx,
+        question: json['question'] as String?,
+        answerType: json['type'] as String? ?? TextAnswerFormat.type,
+      );
   Map<String, dynamic> toJson() => _$TextAnswerFormatToJson(this);
 
   @override

@@ -13,15 +13,8 @@ void main() {
     step: sampleStep,
   );
 
-  group('serialisation', () {
-    test(
-      'should work with valid example',
-      skip: 'Serialization issue with Step field',
-      () async {
-        final encodedResult = tResult.toJson();
-        final decodedResult = StepResult<String>.fromJson(encodedResult);
-        expect(tResult, decodedResult);
-      },
-    );
+  test('round-trips the text answer through JSON', () {
+    final decoded = roundTrip(tResult);
+    expect(decoded, tResult.result);
   });
 }

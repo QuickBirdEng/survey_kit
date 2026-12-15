@@ -9,6 +9,11 @@ class TimeResult {
   final TimeOfDay timeOfDay;
 
   const TimeResult({required this.timeOfDay});
+
+  factory TimeResult.fromJson(Map<String, dynamic> json) =>
+      _$TimeResultFromJson(json);
+
+  Map<String, dynamic> toJson() => _$TimeResultToJson(this);
 }
 
 class _TimeOfDayConverter extends JsonConverter<TimeOfDay, String?> {
@@ -16,44 +21,16 @@ class _TimeOfDayConverter extends JsonConverter<TimeOfDay, String?> {
 
   @override
   TimeOfDay fromJson(String? json) {
-    if (json == null) {
-      throw Exception('TimeOfDay cannot be null');
+    final match = RegExp(
+      r'^([01]?[0-9]|2[0-3]):([0-5]?[0-9])$',
+    ).firstMatch(json ?? '');
+    if (match == null) {
+      throw const FormatException('Expected a time in HH:mm format');
     }
-
-    String _removeLeadingZeroIfNeeded(String value) {
-      if (value.startsWith('0')) {
-        const indexOfSecondCharacter = 1;
-        return value.substring(indexOfSecondCharacter);
-      } else {
-        return value;
-      }
-    }
-
-    final elements = json.split(':');
-    final hourString = _removeLeadingZeroIfNeeded(elements.first);
-    final minuteString = _removeLeadingZeroIfNeeded(elements.last);
-
-    final hour = int.tryParse(hourString);
-    final minute = int.tryParse(minuteString);
-
-    if (hour != null && minute != null) {
-      return TimeOfDay(hour: hour, minute: minute);
-    }
-    throw Exception('TimeOfDay cannot be parsed');
+    return TimeOfDay(hour: int.parse(match[1]!), minute: int.parse(match[2]!));
   }
 
   @override
-  String toJson(TimeOfDay object) {
-    String _addLeadingZeroIfNeeded(int value) {
-      if (value < 10) {
-        return '0$value';
-      }
-      return value.toString();
-    }
-
-    final hourLabel = _addLeadingZeroIfNeeded(object.hour);
-    final minuteLabel = _addLeadingZeroIfNeeded(object.minute);
-
-    return '$hourLabel:$minuteLabel';
-  }
+  String toJson(TimeOfDay object) =>
+      '${object.hour.toString().padLeft(2, '0')}:${object.minute.toString().padLeft(2, '0')}';
 }

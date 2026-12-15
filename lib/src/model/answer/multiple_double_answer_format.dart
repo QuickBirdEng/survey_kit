@@ -8,7 +8,7 @@ import 'package:survey_kit/src/view/widget/answer/multiple_double_answer_view.da
 
 part 'multiple_double_answer_format.g.dart';
 
-@JsonSerializable()
+@JsonSerializable(explicitToJson: true)
 class MultipleDoubleAnswerFormat extends AnswerFormat {
   static const String type = 'multiple_double';
 

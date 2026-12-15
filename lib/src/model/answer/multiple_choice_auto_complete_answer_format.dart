@@ -8,7 +8,7 @@ import 'package:survey_kit/src/view/widget/answer/multiple_choice_auto_complete_
 
 part 'multiple_choice_auto_complete_answer_format.g.dart';
 
-@JsonSerializable()
+@JsonSerializable(explicitToJson: true)
 class MultipleChoiceAutoCompleteAnswerFormat extends AnswerFormat {
   static const String type = 'multiple_auto_complete';
 

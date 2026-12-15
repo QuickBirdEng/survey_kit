@@ -21,7 +21,7 @@ Step _$StepFromJson(Map<String, dynamic> json) => Step(
 Map<String, dynamic> _$StepToJson(Step instance) => <String, dynamic>{
   'id': instance.id,
   'isMandatory': instance.isMandatory,
-  'answerFormat': instance.answerFormat,
+  'answerFormat': _encodeFormat(instance.answerFormat),
   'buttonText': ?instance.buttonText,
-  'content': instance.content,
+  'content': _encodeContent(instance.content),
 };
