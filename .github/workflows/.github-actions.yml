@@ -27,3 +27,5 @@ jobs:
       - run: flutter test --no-pub
       - run: flutter test --no-pub
         working-directory: example
+      - if: matrix.flutter != ''
+        run: flutter test --no-pub --platform chrome test/browser/web_video_checks.dart

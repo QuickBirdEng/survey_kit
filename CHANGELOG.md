@@ -1,8 +1,12 @@
 # Unreleased
 
+- Refresh package and example dependencies and switch to the maintained `flutter_markdown_plus` renderer.
+- Validate numeric and text fields, preserve displayed defaults and allow confirmation of the displayed date or time.
+- Complete empty tasks, report cancellation once and stop Back at the first visited step.
+- Announce progress and selected choices, support keyboard navigation and keep controls reachable with large text.
+- Show media loading and retry controls, ignore stale player events and release resources when the source changes or the widget closes.
 - Round-trip built-in answers, nested results and step content through JSON. Preserve UTC timestamps and read older 1.x choice results.
 - Respect explicit null text validation patterns and reject whitespace by default.
-
 - Load ordered and navigable tasks from decoded JSON, including image, styled text and section content.
 - Match conditional rules against the submitted answer. After changing branches, completed surveys only include answers on the final path.
 - Keep single choice, yes/no, multiple choice and autocomplete selections in sync with submitted results. Required choices need a selection before continuing.

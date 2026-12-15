@@ -1,11 +1,11 @@
 <p align="center">
-<img src="https://github.com/quickbirdstudios/survey_kit/blob/main/example/assets/surveykit_logo.png?raw=true" width="500">
+<img src="https://github.com/QuickBirdEng/survey_kit/blob/main/example/assets/surveykit_logo.png?raw=true" width="500">
 </p>
 
 # SurveyKit: Create beautiful surveys with Flutter (inspired by [iOS ResearchKit Surveys](https://researchkit.org/docs/docs/Survey/CreatingSurveys.html))
 
 Do you want to display a questionnaire to get the opinion of your users? A survey for a medical trial? A series of instructions in a manual-like style?   
-SurveyKit is an Flutter library that allows you to create exactly that.
+SurveyKit is a Flutter library that allows you to create exactly that.
 
 Thematically it is built to provide a feeling of a professional research survey. The library aims to be visually clean, lean and easily configurable.
 We aim to keep the functionality close to [iOS ResearchKit Surveys](https://researchkit.org/docs/docs/Survey/CreatingSurveys.html). We also created a SurveyKit version for native Android developers, [check it out here](https://github.com/quickbirdstudios/SurveyKit)
@@ -15,14 +15,14 @@ This is an early version and work in progress. Do not hesitate to give feedback,
 # Examples
 ###### Flow
 <p align="center">
-<img src="https://github.com/quickbirdstudios/survey_kit/blob/main/example/assets/survey-kit-demo.gif?raw=true" width="350">
+<img src="https://github.com/QuickBirdEng/survey_kit/blob/main/example/assets/survey-kit-demo.gif?raw=true" width="350">
 </p>
 
 ###### Screenshots
 
 | | | | | | 
 | :---: | :---: | :---: | :---: | :---: |
-| <img src="https://github.com/quickbirdstudios/survey_kit/blob/main/example/assets/step_01_ios.png?raw=true" width="200"> | <img src="https://github.com/quickbirdstudios/survey_kit/blob/main/example/assets/step_02_ios.png?raw=true" width="200"> | <img src="https://github.com/quickbirdstudios/survey_kit/blob/main/example/assets/step_03_ios.png?raw=true" width="200"> | <img src="https://github.com/quickbirdstudios/survey_kit/blob/main/example/assets/step_04_ios.png?raw=true" width="200"> | <img src="https://github.com/quickbirdstudios/survey_kit/blob/main/example/assets/step_05_ios.png?raw=true" width="200"> |
+| <img src="https://github.com/QuickBirdEng/survey_kit/blob/main/example/assets/step_01_ios.png?raw=true" width="200"> | <img src="https://github.com/QuickBirdEng/survey_kit/blob/main/example/assets/step_02_ios.png?raw=true" width="200"> | <img src="https://github.com/QuickBirdEng/survey_kit/blob/main/example/assets/step_03_ios.png?raw=true" width="200"> | <img src="https://github.com/QuickBirdEng/survey_kit/blob/main/example/assets/step_04_ios.png?raw=true" width="200"> | <img src="https://github.com/QuickBirdEng/survey_kit/blob/main/example/assets/step_05_ios.png?raw=true" width="200"> |
 
 ## 📚 Overview: Creating Research Surveys
 - [SurveyKit: Create beautiful surveys with Flutter (inspired by iOS ResearchKit Surveys)](#surveykit-create-beautiful-surveys-with-flutter-inspired-by-ios-researchkit-surveys)
@@ -70,7 +70,7 @@ This is an early version and work in progress. Do not hesitate to give feedback,
 As stated before, this is an early version and a work in progress. We aim to extend this library until it matches the functionality of the [iOS ResearchKit Surveys](https://researchkit.org/docs/docs/Survey/CreatingSurveys.html).
 
 # 🏃 Setup
-SurveyKit 1.0.4 requires Flutter 3.35 or later and Dart 3.9 or later.
+SurveyKit 1.0.4 requires Flutter 3.35 or later and Dart 3.9 or later. For stable releases use [pub.dev](https://pub.dev/packages/survey_kit/versions). If you depend on Git, check the [branch guide](CONTRIBUTING.md#choose-a-branch) before switching refs.
 
 ## 1. Add the dependency
 `pubspec.yaml`
@@ -100,6 +100,8 @@ The [example app](example/) shows how to build a survey in Dart. The steps below
 
 #### `Step`
 Give each step a unique `id`. Its `content` list holds objects such as `TextContent` or `MarkdownContent`. Add an `answerFormat` to collect a response. Questions are required by default. Set `isMandatory: false` to allow users to skip one.
+
+The default Next button waits for a valid answer on required questions. A configured default counts as an answer. For dates and times without a default, the user can change the picker or confirm the displayed value with the check button. An untouched optional picker stays unanswered.
 
 ```dart
 final steps = [
@@ -184,6 +186,8 @@ final task = NavigableTask(id: 'guide-feedback', steps: steps)
 
 When someone goes back and takes a different branch, the completed survey includes only answers from the final path. Answers from earlier branches stay available while navigating so users can return to them.
 
+The default Cancel action returns `FinishReason.discarded` with previously submitted answers. It leaves out unsent edits on the current step. An empty task completes with an empty result list. In `onResult`, close the survey route or replace the survey with your own completion view.
+
 ### Export the results to JSON
 Use `dart:convert` to store and restore a survey result with the built-in answer formats.
 
@@ -202,13 +206,21 @@ SurveyKit uses the surrounding Flutter theme. For example, `textTheme.headlineSm
 ### Localization
 Pass a `localizations` map to `SurveyKit` to change the default `cancel` and `next` labels. A step's `buttonText` takes precedence over `next`.
 
+Screen readers announce the current step starting at 1. The `progress` translation uses `{current}` and `{total}`. The existing custom progress label builder still receives a zero-based index.
+
+You can also override `search`, `searchHint`, `other`, `otherHint`, `audioLoading`, `audioRetry`, `audioPlay`, `audioPause`, `audioReplay`, `videoLoading` and `videoRetry`.
+
 ### Start the survey
 On a dedicated survey route, pass the result back to the caller with `Navigator.pop`.
 
 ```dart
 SurveyKit(
   task: task,
-  localizations: const {'cancel': 'Cancel', 'next': 'Continue'},
+  localizations: const {
+    'cancel': 'Cancel',
+    'next': 'Continue',
+    'progress': 'Step {current} of {total}',
+  },
   onResult: (result) => Navigator.of(context).pop(result),
 );
 ```
@@ -226,7 +238,7 @@ This is an overview of which features [iOS ResearchKit Surveys](https://research
 The goal is to make all three libraries match in terms of their functionality.
 
 <p> 
-<img src="https://github.com/quickbirdstudios/survey_kit/blob/main/example/assets/survey-kit-features.png?raw=true">
+<img src="https://github.com/QuickBirdEng/survey_kit/blob/main/example/assets/survey-kit-features.png?raw=true">
 </p>
 
 
@@ -279,7 +291,7 @@ This Flutter library is created with 💙 by [QuickBird Studios](https://quickbi
 # ❤️ Contributing
 Open an issue if you need help, if you found a bug, or if you want to discuss a feature request.
 
-Open a PR if you want to make changes to SurveyKit.
+See the [contribution guide](CONTRIBUTING.md) for branch selection and verification commands.
 
 # 📃 License
 SurveyKit is released under an MIT license. See [License](LICENSE) for more information.

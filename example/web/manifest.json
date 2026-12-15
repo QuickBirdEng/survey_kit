@@ -1,11 +1,11 @@
 {
-    "name": "example",
-    "short_name": "example",
+    "name": "SurveyKit",
+    "short_name": "SurveyKit",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "Explore SurveyKit surveys in Flutter.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
