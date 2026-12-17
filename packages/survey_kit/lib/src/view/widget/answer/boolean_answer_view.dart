@@ -36,8 +36,9 @@ class _BooleanAnswerViewState extends State<BooleanAnswerView>
       throw Exception('BooleanAnswerFormat is null');
     }
     _answerFormat = answer as BooleanAnswerFormat;
-    _result =
-        widget.result?.result as BooleanResult? ?? _answerFormat.defaultValue;
+    _result = widget.result == null
+        ? _answerFormat.defaultValue
+        : widget.result!.result as BooleanResult?;
     initValidation(_result);
   }
 

@@ -1,3 +1,9 @@
+# 2.0.0-rc.2
+
+- Fix survey replacement, pending navigation, optional answer validation, choice matching and JSON round trips.
+- Add inline errors, custom validators and progress based on visited steps.
+- Pause hidden media and test external consumers on both minimum Flutter versions.
+
 # 2.0.0-rc.1
 
 - Prepare the core and all three plugins for the first 2.0 release candidate. See the [migration guide](MIGRATION.md#17-upgrading-from-beta4).

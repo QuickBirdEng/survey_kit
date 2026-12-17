@@ -36,8 +36,9 @@ class _ScaleAnswerViewState extends State<ScaleAnswerView>
     }
     _scaleAnswerFormat = answer as ScaleAnswerFormat;
     initValidation(
-      (widget.result?.result as num?)?.toDouble() ??
-          _scaleAnswerFormat.defaultValue,
+      widget.result == null
+          ? _scaleAnswerFormat.defaultValue
+          : (widget.result!.result as num?)?.toDouble(),
     );
   }
 
@@ -95,7 +96,7 @@ class _ScaleAnswerViewState extends State<ScaleAnswerView>
 
   @override
   bool isValid(double? result) {
-    return true;
+    return !widget.questionStep.isMandatory || result != null;
   }
 }
 

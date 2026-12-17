@@ -1,3 +1,10 @@
+# 2.0.0-rc.2
+
+- Reset state when switching surveys. Ignore stale navigation and keep blocked Back actions in sync.
+- Validate nonempty optional fields, display inline errors and support synchronous and asynchronous validators by step ID.
+- Match choice defaults and multi-select branches, preserve plugin result types and serialize nested objects directly.
+- Export MultiDouble and TimeResult. Add optional branch-aware progress and support Flutter 3.35 with meta 1.16.
+
 # 2.0.0-rc.1
 
 - Prevent duplicate or stale navigation callbacks and close the survey view after cancellation or completion.

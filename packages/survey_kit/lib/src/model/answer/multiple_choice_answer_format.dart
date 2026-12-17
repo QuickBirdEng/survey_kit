@@ -1,5 +1,6 @@
 import 'package:json_annotation/json_annotation.dart';
 import 'package:survey_kit/src/model/answer/answer_format.dart';
+import 'package:survey_kit/src/model/answer/choice_resolution.dart';
 import 'package:survey_kit/src/model/answer/text_choice.dart';
 
 part 'multiple_choice_answer_format.g.dart';
@@ -36,7 +37,20 @@ class MultipleChoiceAnswerFormat<T extends TextChoice> extends AnswerFormat {
   factory MultipleChoiceAnswerFormat.fromJson(
     Map<String, dynamic> json,
     T Function(Object? json) fromJsonT,
-  ) => _$MultipleChoiceAnswerFormatFromJson(json, fromJsonT);
+  ) {
+    final format = _$MultipleChoiceAnswerFormatFromJson(json, fromJsonT);
+    if (format.defaultSelection == null) {
+      return format;
+    }
+    return MultipleChoiceAnswerFormat<T>(
+      choices: format.choices,
+      defaultSelection:
+          resolveChoice(format.choices, json['defaultSelection']) ??
+          format.defaultSelection,
+      otherField: format.otherField,
+      question: format.question,
+    );
+  }
 
   @override
   Map<String, dynamic> toJson() =>

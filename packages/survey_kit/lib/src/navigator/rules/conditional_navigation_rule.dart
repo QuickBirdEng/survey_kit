@@ -1,4 +1,6 @@
 import 'package:survey_kit/src/model/answer/boolean_answer_format.dart';
+import 'package:survey_kit/src/model/answer/multiple_choice_answer_format.dart';
+import 'package:survey_kit/src/model/answer/multiple_choice_auto_complete_answer_format.dart';
 import 'package:survey_kit/src/model/answer/text_choice.dart';
 import 'package:survey_kit/src/model/result/step_result.dart';
 import 'package:survey_kit/src/model/result/time_result.dart';
@@ -32,14 +34,65 @@ class ConditionalNavigationRule extends NavigationRule {
     return ConditionalNavigationRule(
       values: inputValues,
       resultToStepIdentifierMapper: (results, input) {
-        final mapped = _lookupKeys(
-          input?.result,
-        ).map((key) => inputValues[key]).nonNulls.firstOrNull;
+        final mapped = _destination(input, inputValues);
         if (mapped == null) return const NavigateToNextInList();
         if (mapped == FinishSurvey.jsonValue) return const FinishSurvey();
         return NavigateToStep(mapped);
       },
     );
+  }
+
+  static bool matchesAny(StepResult? result, Iterable<String> allowedValues) {
+    final selection = _selection(result);
+    if (selection == null) {
+      return _lookupKeys(result?.result).any(allowedValues.contains);
+    }
+    return selection.isNotEmpty &&
+        (allowedValues.contains(_combination(result!, selection)) ||
+            selection.expand(_lookupKeys).any(allowedValues.contains));
+  }
+
+  static String? _destination(StepResult? input, Map<String, String> values) {
+    String? lookup(Object? answer) =>
+        _lookupKeys(answer).map((key) => values[key]).nonNulls.firstOrNull;
+
+    final selection = _selection(input);
+    if (selection == null) {
+      return lookup(input?.result);
+    }
+    if (selection.isEmpty) {
+      return null;
+    }
+    final exact = values[_combination(input!, selection)];
+    if (exact != null) {
+      return exact;
+    }
+    return selection.map(lookup).toSet().singleOrNull;
+  }
+
+  static Iterable<TextChoice>? _selection(StepResult? input) {
+    final result = input?.result;
+    return result is Iterable && result.every((item) => item is TextChoice)
+        ? result.cast<TextChoice>()
+        : null;
+  }
+
+  static String _combination(StepResult input, Iterable<TextChoice> selection) {
+    final catalog = switch (input.step.answerFormat) {
+      MultipleChoiceAnswerFormat(:final choices) => choices,
+      MultipleChoiceAutoCompleteAnswerFormat(
+        :final choices,
+        :final suggestions,
+      ) =>
+        choices.followedBy(suggestions),
+      _ => const <TextChoice>[],
+    };
+    final remaining = {for (final item in selection) item.id: item};
+    return [
+      for (final option in catalog)
+        if (remaining.remove(option.id) case final choice?) choice,
+      ...remaining.values,
+    ].map((item) => item.value ?? item.text).join(',');
   }
 
   static Iterable<String> _lookupKeys(Object? result) sync* {

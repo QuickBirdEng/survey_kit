@@ -10,9 +10,13 @@ class VideoWidget extends StatelessWidget {
 
   final VideoContent videoContent;
 
+  double? _dimension(double? value) =>
+      value != null && value.isFinite && value > 0 ? value : null;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final maxHeight = _dimension(videoContent.height) ?? 550.0;
     final widget = kIsWeb
         ? WebVideoPlayer(
             videoContent.url,
@@ -37,9 +41,9 @@ class VideoWidget extends StatelessWidget {
         ],
         ConstrainedBox(
           constraints: BoxConstraints(
-            minHeight: 100,
-            maxHeight: videoContent.height ?? 550,
-            maxWidth: videoContent.width ?? double.infinity,
+            minHeight: maxHeight.clamp(0, 100),
+            maxHeight: maxHeight,
+            maxWidth: _dimension(videoContent.width) ?? double.infinity,
           ),
           child: widget,
         ),

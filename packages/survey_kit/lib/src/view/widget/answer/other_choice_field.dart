@@ -8,7 +8,7 @@ List<TextChoice> replaceOtherChoice(
   List<TextChoice> selectedChoices,
   String otherText,
 ) {
-  if (otherText.isEmpty) {
+  if (otherText.trim().isEmpty) {
     return selectedChoices
         .where((choice) => choice.id != otherChoiceId)
         .toList();

@@ -1,3 +1,7 @@
+# 2.0.0-rc.2
+
+- Pause playback when the survey leaves the step, including during initialization. Update the core requirement.
+
 # 2.0.0-rc.1
 
 - Release replaced audio players, ignore stale events and handle failed loads and playback controls.

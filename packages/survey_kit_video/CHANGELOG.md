@@ -1,3 +1,7 @@
+# 2.0.0-rc.2
+
+- Pause hidden players on native and web, handle late initialization and fit controls into narrow layouts. Update the core requirement.
+
 # 2.0.0-rc.1
 
 - Handle failed loads, retries, source changes and disposal on native platforms and the web.

@@ -33,8 +33,9 @@ class _IntegerAnswerViewState extends State<IntegerAnswerView>
       throw Exception('IntegerAnswerFormat is null');
     }
     _integerAnswerFormat = answer as IntegerAnswerFormat;
-    final initialValue =
-        widget.result?.result as int? ?? _integerAnswerFormat.defaultValue;
+    final initialValue = widget.result == null
+        ? _integerAnswerFormat.defaultValue
+        : widget.result!.result as int?;
     _controller = TextEditingController(text: initialValue?.toString() ?? '');
     initValidation(initialValue);
   }
@@ -48,7 +49,8 @@ class _IntegerAnswerViewState extends State<IntegerAnswerView>
   @override
   bool isValid(int? value) {
     if (value == null) {
-      return !widget.questionStep.isMandatory;
+      return !widget.questionStep.isMandatory &&
+          _controller.text.trim().isEmpty;
     }
     return value >= _integerAnswerFormat.min &&
         value <= _integerAnswerFormat.max;

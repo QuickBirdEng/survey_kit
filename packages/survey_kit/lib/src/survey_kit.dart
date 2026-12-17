@@ -14,6 +14,7 @@ import 'package:survey_kit/src/presenter/survey_state.dart';
 import 'package:survey_kit/src/presenter/survey_state_provider.dart';
 import 'package:survey_kit/src/task/survey_definition.dart';
 import 'package:survey_kit/src/task/survey_flow.dart';
+import 'package:survey_kit/src/view/survey_answer_validator.dart';
 import 'package:survey_kit/src/view/widget/answer/answer_view.dart';
 import 'package:survey_kit/src/widget/survey_app_bar.dart';
 import 'package:survey_kit/src/widget/survey_kit_page_route_builder.dart';
@@ -74,11 +75,14 @@ class SurveyKit extends StatefulWidget {
   /// List of [SurveyKitPlugin]s whose builders are merged into the registry.
   final List<SurveyKitPlugin>? registries;
 
+  final Map<String, SurveyAnswerValidator> answerValidators;
+
   const SurveyKit({
     super.key,
     required this.task,
     required this.onResult,
     this.surveyController,
+    this.answerValidators = const {},
     this.surveyProgressbarConfiguration,
     this.appBar,
     this.localizations,
@@ -99,7 +103,7 @@ class SurveyKit extends StatefulWidget {
 class _SurveyKitState extends State<SurveyKit> {
   late TaskNavigator _taskNavigator;
   late SurveyController _surveyController;
-  late final GlobalKey<NavigatorState> _navigatorKey;
+  late GlobalKey<NavigatorState> _navigatorKey;
 
   @override
   void initState() {
@@ -123,13 +127,22 @@ class _SurveyKitState extends State<SurveyKit> {
     if (!identical(widget.task, oldWidget.task)) {
       final previousNavigator = _taskNavigator;
       _taskNavigator = _createTaskNavigator();
-      if (_hasSameStepIds(widget.task, oldWidget.task)) {
+      if (_sameSession(widget.task, oldWidget.task)) {
         _taskNavigator.restoreHistoryFrom(previousNavigator);
+      } else {
+        _navigatorKey = GlobalKey<NavigatorState>();
+        _surveyController.navigatorKey = _navigatorKey;
       }
     }
   }
 
-  bool _hasSameStepIds(SurveyDefinition a, SurveyDefinition b) =>
+  bool _sameSession(SurveyDefinition a, SurveyDefinition b) =>
+      (a.id == b.id ||
+          (a is SurveyFlow &&
+              b is SurveyFlow &&
+              !a.hasExplicitId &&
+              !b.hasExplicitId)) &&
+      a.initialStep?.id == b.initialStep?.id &&
       const IterableEquality<String>().equals(
         a.steps.map((step) => step.id),
         b.steps.map((step) => step.id),
@@ -163,8 +176,10 @@ class _SurveyKitState extends State<SurveyKit> {
       taskNavigator: _taskNavigator,
       surveyController: _surveyController,
       localizations: widget.localizations,
+      answerValidators: widget.answerValidators,
       padding: const EdgeInsets.all(14),
       child: SurveyStateProviderWidget(
+        key: ObjectKey(_navigatorKey),
         taskNavigator: _taskNavigator,
         onResult: widget.onResult,
         stepShell: widget.stepShell,
@@ -257,7 +272,8 @@ class _SurveyPageState extends State<SurveyPage>
 
   @override
   Widget build(BuildContext context) {
-    if (SurveyStateProvider.of(context).state is SurveyResultState) {
+    final provider = SurveyStateProvider.of(context);
+    if (provider.state is SurveyResultState) {
       return const SizedBox.shrink();
     }
     return Scaffold(
@@ -267,7 +283,9 @@ class _SurveyPageState extends State<SurveyPage>
         decoration: widget.decoration,
         child: Navigator(
           key: widget.navigatorKey,
+          observers: [?provider.navigationObserver],
           onGenerateRoute: (settings) => SurveyKitPageRouteBuilder<Widget>(
+            settings: settings,
             transitionsBuilder:
                 (context, animation, secondaryAnimation, child) =>
                     SlideTransition(

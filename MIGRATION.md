@@ -28,11 +28,11 @@ safely.
 
 ```yaml
 dependencies:
-  survey_kit: ^2.0.0-rc.1
+  survey_kit: ^2.0.0-rc.2
   # add only what you use:
-  survey_kit_audio: ^2.0.0-rc.1
-  survey_kit_video: ^2.0.0-rc.1
-  survey_kit_lottie: ^2.0.0-rc.1
+  survey_kit_audio: ^2.0.0-rc.2
+  survey_kit_video: ^2.0.0-rc.2
+  survey_kit_lottie: ^2.0.0-rc.2
 ```
 
 ## 2) Task API Rename (Breaking)
@@ -528,13 +528,21 @@ defaults to `primary`.
 
 ## 17) Upgrading from beta4
 
-Update the core and any media plugins you use to `2.0.0-rc.1`. The public constructor signatures and declared SDK minimums are unchanged from beta4.
+Update the core and any media plugins you use to `2.0.0-rc.2`. Existing constructor calls and SDK minimums remain supported.
 
 - Handle the result in `onResult` by closing the survey route or showing a completion view. Completed and cancelled surveys remove their question controls.
 - Call a controller's `proceed` callback once. SurveyKit ignores repeated calls and calls made after the step has changed or the widget has been disposed.
 - Accept ISO 8601 timestamps with up to six fractional digits. The field names and the beta4 `resultType` representation stay the same. A missing text validator keeps the default. An explicit JSON null disables that pattern. Mandatory fields still require a nonblank answer.
 - Review fractional slider steps and date and time pickers. Users can confirm the initial picker value without scrolling. An untouched optional picker remains unanswered.
 - The default progress indicator announces a percentage. The optional `progress` translation accepts `{current}` and `{total}` for spoken step counts.
+
+## 18) Upgrading from RC.1
+
+- Keep the same survey ID and ordered step IDs when rebuilding an active survey. Changing those identifiers or the initial step starts a fresh session. Give separate surveys distinct IDs.
+- Optional fields can be skipped. Clear or correct invalid entries before advancing. Custom shells can display inline validation with `AnswerValidationStatus`.
+- Check choice defaults against the available choices. Use unique IDs or unique values when building JSON. Multi-select rules can match an individual selection.
+- Background audio and video pause when leaving the step. Returning to a step does not automatically resume playback.
+- The package now exports `MultiDouble` and `TimeResult`. If an app defines its own classes with those names, use a prefixed import or `hide`.
 
 ## Notes
 

@@ -28,6 +28,7 @@ class WebVideoPlayer extends StatefulWidget {
 
 class _WebVideoPlayerState extends State<WebVideoPlayer> {
   web.HTMLVideoElement? _video;
+  ModalRoute<dynamic>? _route;
   Key _viewKey = UniqueKey();
   bool _isLoaded = false;
   bool _hasError = false;
@@ -45,15 +46,34 @@ class _WebVideoPlayerState extends State<WebVideoPlayer> {
     }
   }).toJS;
 
+  late final JSFunction _onPlay = ((web.Event _) {
+    if (_route?.isCurrent == false) {
+      _video?.pause();
+    }
+  }).toJS;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _route = ModalRoute.of(context);
+    if (_route?.isCurrent == false) {
+      _video
+        ?..autoplay = false
+        ..pause();
+    }
+  }
+
   @override
   void didUpdateWidget(covariant WebVideoPlayer oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.src != widget.src || oldWidget.startAt != widget.startAt) {
       _reset();
     } else {
+      if (oldWidget.autoplay != widget.autoplay) {
+        _video?.autoplay = widget.autoplay && _route?.isCurrent != false;
+      }
       _video
-        ?..autoplay = widget.autoplay
-        ..loop = widget.loop
+        ?..loop = widget.loop
         ..controls = widget.controls;
     }
   }
@@ -69,6 +89,7 @@ class _WebVideoPlayerState extends State<WebVideoPlayer> {
     _video
       ?..removeEventListener('loadedmetadata', _onLoadedMetadata)
       ..removeEventListener('error', _onError)
+      ..removeEventListener('play', _onPlay)
       ..pause()
       ..removeAttribute('src')
       ..load();
@@ -90,12 +111,13 @@ class _WebVideoPlayerState extends State<WebVideoPlayer> {
     video
       ..addEventListener('loadedmetadata', _onLoadedMetadata)
       ..addEventListener('error', _onError)
+      ..addEventListener('play', _onPlay)
       ..setAttribute('controlsList', 'nodownload')
       ..playsInline = true
       ..style.border = 'none'
       ..style.height = '100%'
       ..style.width = '100%'
-      ..autoplay = widget.autoplay
+      ..autoplay = widget.autoplay && _route?.isCurrent != false
       ..loop = widget.loop
       ..controls = widget.controls
       ..src = '${widget.src}#t=${widget.startAt}';

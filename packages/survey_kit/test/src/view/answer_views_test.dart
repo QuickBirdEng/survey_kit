@@ -2,8 +2,6 @@ import 'package:flutter/cupertino.dart' show CupertinoDatePicker;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' hide Step;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:survey_kit/src/model/answer/multi_double.dart';
-import 'package:survey_kit/src/model/result/time_result.dart';
 import 'package:survey_kit/src/view/widget/answer/boolean_answer_view.dart';
 import 'package:survey_kit/src/view/widget/answer/multiple_choice_auto_complete_answer_view.dart';
 import 'package:survey_kit/src/view/widget/answer/multiple_double_answer_view.dart';

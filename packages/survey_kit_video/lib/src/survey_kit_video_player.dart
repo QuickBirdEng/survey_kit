@@ -24,12 +24,22 @@ class SurveyKitVideoPlayer extends StatefulWidget {
 
 class _SurveyKitVideoPlayerState extends State<SurveyKitVideoPlayer> {
   VideoPlayerController? _controller;
+  ModalRoute<dynamic>? _route;
   ChewieController? _chewieController;
 
   @override
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _route = ModalRoute.of(context);
+    if (_route?.isCurrent == false) {
+      _pauseIfPlaying();
+    }
   }
 
   @override
@@ -65,10 +75,12 @@ class _SurveyKitVideoPlayerState extends State<SurveyKitVideoPlayer> {
       controller.addListener(_checkPlayback);
       final chewie = ChewieController(
         videoPlayerController: controller,
-        autoPlay: widget.autoPlay,
         looping: widget.loop,
       );
       setState(() => _chewieController = chewie);
+      if (widget.autoPlay && _route?.isCurrent != false) {
+        await controller.play();
+      }
     } catch (error, stackTrace) {
       _fail(controller, error, stackTrace);
     }
@@ -79,7 +91,23 @@ class _SurveyKitVideoPlayerState extends State<SurveyKitVideoPlayer> {
     final error = controller?.value.errorDescription;
     if (controller != null && error != null) {
       _fail(controller, StateError(error), StackTrace.current);
+    } else if (_route?.isCurrent == false) {
+      _pauseIfPlaying();
     }
+  }
+
+  void _pauseIfPlaying() {
+    final controller = _controller;
+    if (controller == null ||
+        !controller.value.isPlaying ||
+        _chewieController?.isFullScreen == true) {
+      return;
+    }
+    unawaited(
+      controller.pause().catchError((Object error, StackTrace stackTrace) {
+        _fail(controller, error, stackTrace);
+      }),
+    );
   }
 
   void _fail(
@@ -134,16 +162,21 @@ class _SurveyKitVideoPlayerState extends State<SurveyKitVideoPlayer> {
       return SizedBox(
         height: 200,
         child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.videocam_off_outlined, size: 48),
-              IconButton(
-                tooltip: labels?['videoRetry'] ?? 'Retry video',
-                icon: const Icon(Icons.refresh),
-                onPressed: () => setState(_load),
-              ),
-            ],
+          child: LayoutBuilder(
+            builder: (context, constraints) => Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (constraints.maxHeight >= 100)
+                  const Icon(Icons.videocam_off_outlined, size: 48),
+                Flexible(
+                  child: IconButton(
+                    tooltip: labels?['videoRetry'] ?? 'Retry video',
+                    icon: const Icon(Icons.refresh),
+                    onPressed: () => setState(_load),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       );
@@ -166,20 +199,22 @@ class _SurveyKitVideoPlayerState extends State<SurveyKitVideoPlayer> {
       child: VisibilityDetector(
         key: ObjectKey(controller),
         onVisibilityChanged: (info) {
-          if (info.visibleFraction == 0 &&
-              controller == _controller &&
-              controller.value.isPlaying) {
-            unawaited(
-              controller.pause().catchError((
-                Object error,
-                StackTrace stackTrace,
-              ) {
-                _fail(controller, error, stackTrace);
-              }),
-            );
+          if (info.visibleFraction == 0 && controller == _controller) {
+            _pauseIfPlaying();
           }
         },
-        child: Chewie(controller: chewieController),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final player = Chewie(controller: chewieController);
+            if (constraints.maxWidth >= 240 && constraints.maxHeight >= 100) {
+              return player;
+            }
+            return FittedBox(
+              fit: BoxFit.scaleDown,
+              child: SizedBox(width: 240, height: 135, child: player),
+            );
+          },
+        ),
       ),
     );
   }

@@ -1,3 +1,7 @@
+# 2.0.0-rc.2
+
+- Align the core requirement with the second release candidate.
+
 # 2.0.0-rc.1
 
 - Align with the 2.0 release candidate and verify animation content against the updated workspace dependencies.

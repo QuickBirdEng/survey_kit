@@ -15,7 +15,8 @@ class _SurveyProgressState extends State<SurveyProgress> {
   Widget build(BuildContext context) {
     final survey = SurveyConfiguration.of(context);
     final config = survey.surveyProgressConfiguration;
-    final state = SurveyStateProvider.of(context).state;
+    final provider = SurveyStateProvider.of(context);
+    final state = provider.state;
     if (!config.showProgressbar ||
         state is! PresentingSurveyState ||
         state.currentStepIndex < 0 ||
@@ -24,11 +25,24 @@ class _SurveyProgressState extends State<SurveyProgress> {
     }
 
     final colors = Theme.of(context).colorScheme;
-    final current = state.currentStepIndex + 1;
-    final fraction = current / state.stepCount;
+    final resolved = config.resolveProgress?.call(
+      state,
+      List.unmodifiable(
+        provider.taskNavigator.visitedStepIds(currentStep: state.currentStep),
+      ),
+    );
+    final total = resolved?.total ?? state.stepCount;
+    if (total <= 0) {
+      return const SizedBox.shrink();
+    }
+    final current = (resolved?.current ?? state.currentStepIndex + 1).clamp(
+      1,
+      total,
+    );
+    final fraction = current / total;
     final label = survey.localizations?['progress']
         ?.replaceAll('{current}', current.toString())
-        .replaceAll('{total}', state.stepCount.toString());
+        .replaceAll('{total}', total.toString());
 
     return Padding(
       padding: config.padding,
@@ -36,10 +50,7 @@ class _SurveyProgressState extends State<SurveyProgress> {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (config.showLabel && config.label != null)
-            config.label!(
-              state.currentStepIndex.toString(),
-              state.stepCount.toString(),
-            ),
+            config.label!((current - 1).toString(), total.toString()),
           Semantics(
             container: true,
             liveRegion: true,

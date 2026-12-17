@@ -53,15 +53,15 @@ This page describes the 2.0 release candidate on `develop`. Check [pub.dev](http
 `pubspec.yaml`
 ```yaml
 dependencies:
-  survey_kit: ^2.0.0-rc.1
+  survey_kit: ^2.0.0-rc.2
 ```
 
 Add media packages only when you need them:
 ```yaml
 dependencies:
-  survey_kit_audio: ^2.0.0-rc.1
-  survey_kit_video: ^2.0.0-rc.1
-  survey_kit_lottie: ^2.0.0-rc.1
+  survey_kit_audio: ^2.0.0-rc.2
+  survey_kit_video: ^2.0.0-rc.2
+  survey_kit_lottie: ^2.0.0-rc.2
 ```
 
 ## 2. Install it
@@ -175,6 +175,30 @@ final task = SurveyFlow(
   },
 );
 ```
+
+## Validation and progress
+
+Use `answerValidators` to validate nonempty answers by step ID after the field checks pass. Return an error message to keep the user on the step or `null` to accept the answer. A validator may also return a future. SurveyKit disables Next while it waits, ignores stale replies and offers Retry if the validator throws.
+
+```dart
+SurveyKit(
+  task: flow,
+  onResult: handleResult,
+  answerValidators: {
+    'nickname': (context, answer) =>
+        (answer.result as String).trim().length < 3
+            ? 'Use at least three characters'
+            : null,
+  },
+  surveyProgressbarConfiguration: SurveyProgressConfiguration(
+    resolveProgress: SurveyProgressConfiguration.byVisitedSteps,
+  ),
+)
+```
+
+The standard step shows inline messages in English and German. Inside a custom shell, add `const AnswerValidationStatus()` or read `QuestionAnswer.of(context)` for the message, pending state and retry callback. Optional fields accept an empty answer. Entered values must satisfy the format.
+
+Progress normally uses the step index. `byVisitedSteps` counts distinct visited steps and estimates the remaining length from the steps after the current one. It never evaluates future branch rules. Supply a custom resolver returning one-based `(current: n, total: m)` for an exact route length. The existing visual label builder still receives a zero-based index.
 
 ## Evaluate the results
 When the survey finishes you receive a `SurveyResult` containing a list of `StepResult`s and the `FinishReason`:

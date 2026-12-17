@@ -43,8 +43,9 @@ class _MultipleChoiceAutoCompleteAnswerViewState
     }
     _multipleChoiceAnswer = answer as MultipleChoiceAutoCompleteAnswerFormat;
     _selectedChoices = List.of(
-      widget.result?.result as List<TextChoice>? ??
-          _multipleChoiceAnswer.defaultSelection,
+      widget.result == null
+          ? _multipleChoiceAnswer.defaultSelection
+          : widget.result!.result as List<TextChoice>? ?? const [],
     );
     initValidation(_selectedChoices);
   }

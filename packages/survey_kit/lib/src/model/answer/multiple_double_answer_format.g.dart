@@ -22,6 +22,6 @@ Map<String, dynamic> _$MultipleDoubleAnswerFormatToJson(
 ) => <String, dynamic>{
   'question': instance.question,
   'type': instance.answerType,
-  'defaultValues': instance.defaultValues,
+  'defaultValues': instance.defaultValues?.map((e) => e.toJson()).toList(),
   'hints': instance.hints,
 };

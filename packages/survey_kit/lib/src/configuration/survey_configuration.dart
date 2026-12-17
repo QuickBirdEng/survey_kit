@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter/material.dart';
 import 'package:survey_kit/src/controller/survey_controller.dart';
 import 'package:survey_kit/src/navigator/task_navigator.dart';
+import 'package:survey_kit/src/view/survey_answer_validator.dart';
 import 'package:survey_kit/src/widget/survey_progress_configuration.dart';
 
 /// An [InheritedWidget] that propagates survey-level configuration down the
@@ -14,6 +15,7 @@ class SurveyConfiguration extends InheritedWidget {
     required this.surveyController,
     required this.localizations,
     required this.padding,
+    this.answerValidators = const {},
     required super.child,
   });
 
@@ -31,6 +33,7 @@ class SurveyConfiguration extends InheritedWidget {
 
   /// Padding applied around step content.
   final EdgeInsets padding;
+  final Map<String, SurveyAnswerValidator> answerValidators;
 
   /// Returns the nearest [SurveyConfiguration] ancestor. Asserts if none is
   /// found.
@@ -47,5 +50,6 @@ class SurveyConfiguration extends InheritedWidget {
       taskNavigator != oldWidget.taskNavigator ||
       surveyController != oldWidget.surveyController ||
       !mapEquals(localizations, oldWidget.localizations) ||
+      !mapEquals(answerValidators, oldWidget.answerValidators) ||
       padding != oldWidget.padding;
 }

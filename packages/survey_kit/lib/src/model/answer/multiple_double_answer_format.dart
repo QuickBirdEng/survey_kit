@@ -6,7 +6,7 @@ part 'multiple_double_answer_format.g.dart';
 
 /// Answer format for entering multiple decimal values at once, each with its
 /// own label. The JSON type identifier is `'multiple_double'`.
-@JsonSerializable()
+@JsonSerializable(explicitToJson: true)
 class MultipleDoubleAnswerFormat extends AnswerFormat {
   static const String type = 'multiple_double';
 

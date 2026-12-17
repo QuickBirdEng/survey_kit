@@ -3,6 +3,7 @@ import 'package:meta/meta.dart';
 import 'package:survey_kit/src/model/result/step_result.dart';
 import 'package:survey_kit/src/presenter/survey_event.dart';
 import 'package:survey_kit/src/presenter/survey_state_provider.dart';
+import 'package:survey_kit/src/view/widget/question_answer.dart';
 
 /// Controls survey navigation programmatically. Attach to
 /// [SurveyKit.surveyController] to intercept or trigger navigation events. All
@@ -84,12 +85,21 @@ class SurveyController {
   VoidCallback _continuation(BuildContext context, SurveyEvent event) {
     final initial = context
         .getInheritedWidgetOfExactType<SurveyStateProvider>();
+    final answer = context.getInheritedWidgetOfExactType<QuestionAnswer>();
     var used = false;
     return () {
       if (used || !context.mounted) {
         return;
       }
       used = true;
+      if (event is NextStep && answer != null) {
+        final current = context.getInheritedWidgetOfExactType<QuestionAnswer>();
+        if (current == null ||
+            !current.isValid ||
+            !identical(current.stepResult, answer.stepResult)) {
+          return;
+        }
+      }
       final provider = SurveyStateProvider.of(context);
       if (identical(initial?.state, provider.state)) {
         provider.onEvent(event);

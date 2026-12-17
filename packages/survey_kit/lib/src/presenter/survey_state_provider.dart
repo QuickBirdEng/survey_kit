@@ -45,12 +45,31 @@ class SurveyStateProviderWidget extends StatefulWidget {
       _SurveyStateProviderWidgetState();
 }
 
+class _StepObserver extends NavigatorObserver {
+  _StepObserver(this.onPop);
+  final VoidCallback onPop;
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (route.settings.arguments is PresentingSurveyState) {
+      onPop();
+    }
+  }
+}
+
 class _SurveyStateProviderWidgetState extends State<SurveyStateProviderWidget> {
   late SurveyState _state;
   late StreamController<SurveyState> _surveyStateStream;
   late Set<StepResult> _results;
   late DateTime _startDate;
   bool _isStepBackPending = false;
+  StepBack? _pendingBack;
+  late final _observer = _StepObserver(() {
+    final current = _state;
+    if (mounted && current is PresentingSurveyState) {
+      _updateState(_handleStepBack(_pendingBack ?? StepBack(null), current));
+    }
+  });
   final List<String> _steppedBackFromIds = [];
 
   @override
@@ -103,25 +122,19 @@ class _SurveyStateProviderWidgetState extends State<SurveyStateProviderWidget> {
         _updateState(newState);
       }
     } else if (event is StepBack) {
-      if (_state is PresentingSurveyState && !_isStepBackPending) {
-        final currentState = _state as PresentingSurveyState;
-        final newState = _handleStepBack(event, currentState);
-
-        if (newState is PresentingSurveyState &&
-            newState.currentStep.id != currentState.currentStep.id) {
-          _isStepBackPending = true;
-          (widget.navigatorKey.currentState?.maybePop() ??
-                  Future<bool>.value(false))
-              .whenComplete(() {
-                _isStepBackPending = false;
-                if (!mounted || !identical(_state, currentState)) {
-                  return;
-                }
-                _updateState(newState);
-              });
-          return;
-        }
-        _updateState(newState);
+      final navigator = widget.navigatorKey.currentState;
+      if (_state is PresentingSurveyState &&
+          !_isStepBackPending &&
+          widget.taskNavigator.hasPreviousStep() &&
+          navigator != null) {
+        _isStepBackPending = true;
+        _pendingBack = event;
+        unawaited(
+          navigator.maybePop().whenComplete(() {
+            _isStepBackPending = false;
+            _pendingBack = null;
+          }),
+        );
       }
     } else if (event is CloseSurvey) {
       if (_state is PresentingSurveyState) {
@@ -295,8 +308,10 @@ class _SurveyStateProviderWidgetState extends State<SurveyStateProviderWidget> {
 
   @override
   Widget build(BuildContext context) {
+    final snapshot = _state;
     return SurveyStateProvider(
-      state: _state,
+      state: snapshot,
+      navigationObserver: _observer,
       results: UnmodifiableSetView(_results),
       startDate: _startDate,
       surveyStateStream: _surveyStateStream,
@@ -304,7 +319,11 @@ class _SurveyStateProviderWidgetState extends State<SurveyStateProviderWidget> {
       onResult: widget.onResult,
       stepShell: widget.stepShell,
       navigatorKey: widget.navigatorKey,
-      onEvent: onEvent,
+      onEvent: (event) {
+        if (identical(_state, snapshot)) {
+          onEvent(event);
+        }
+      },
       getStepResultById: getStepResultById,
       child: widget.child,
     );
@@ -333,6 +352,7 @@ class SurveyStateProvider extends InheritedWidget {
     required this.onResult,
     required this.navigatorKey,
     required this.onEvent,
+    this.navigationObserver,
     required this.getStepResultById,
     required super.child,
     this.stepShell,
@@ -370,6 +390,7 @@ class SurveyStateProvider extends InheritedWidget {
 
   /// Callback for handling survey events.
   final void Function(SurveyEvent) onEvent;
+  final NavigatorObserver? navigationObserver;
 
   /// Function to retrieve a step result by its identifier.
   final StepResult? Function(String) getStepResultById;
