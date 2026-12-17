@@ -8,7 +8,7 @@ part of 'time_answer_format.dart';
 
 TimeAnswerFormat _$TimeAnswerFormatFromJson(Map<String, dynamic> json) =>
     TimeAnswerFormat(
-      defaultValue: _$JsonConverterFromJson<Map<String, dynamic>, TimeOfDay?>(
+      defaultValue: _$JsonConverterFromJson<Map<String, dynamic>, TimeOfDay>(
         json['defaultValue'],
         const _TimeOfDayJsonConverter().fromJson,
       ),
