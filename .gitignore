@@ -1,3 +1,6 @@
+# Local settings
+settings.local.json
+
 # Miscellaneous
 *.class
 *.log
@@ -24,16 +27,37 @@
 # Flutter/Dart/Pub related
 **/doc/api/
 **/ios/Flutter/.last_build_id
+**/ios/Flutter/ephemeral/
+**/macos/Flutter/ephemeral/
+**/linux/flutter/ephemeral/
+**/windows/flutter/ephemeral/
 .dart_tool/
 .flutter-plugins
 .flutter-plugins-dependencies
 .packages
 .pub-cache/
 .pub/
+coverage/
 /build/
+**/build/
+**/.gradle/
+**/local.properties
+
+# iOS/macOS native — generated, machine-specific, or dependency-manager output
+**/ios/Pods/
+**/macos/Pods/
+**/ios/.symlinks/
+**/macos/Flutter/ephemeral/.symlinks/
+**/ios/Flutter/Generated.xcconfig
+**/ios/Flutter/flutter_export_environment.sh
+**/macos/Flutter/ephemeral/Flutter-Generated.xcconfig
+**/macos/Flutter/ephemeral/flutter_export_environment.sh
+**/xcuserdata/
+**/*.xcworkspace/xcshareddata/swiftpm/configuration/
 
 # Web related
 lib/generated_plugin_registrant.dart
+**/GeneratedPluginRegistrant.java
 
 # Symbolication related
 app.*.symbols
@@ -45,3 +69,4 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+**/linux/flutter/ephemeral/.plugin_symlinks

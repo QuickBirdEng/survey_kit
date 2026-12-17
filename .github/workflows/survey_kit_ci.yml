@@ -1,0 +1,83 @@
+name: CI
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+
+jobs:
+  minimum-flutter:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - flutter: '3.35.0'
+            plugins: audio
+          - flutter: '3.44.0'
+            plugins: video lottie
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ matrix.flutter }}
+          cache: true
+      - name: Test an external consumer
+        run: bash tool/check_minimum_flutter.sh ${{ matrix.plugins }}
+
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version-file: .fvmrc
+          cache: true
+
+      - name: Resolve Workspace Dependencies
+        run: flutter pub get
+
+      - name: Check Formatting
+        run: dart format --set-exit-if-changed .
+
+      - name: Verify Generated Code
+        run: |
+          dart run melos exec --depends-on=build_runner -- dart run build_runner build
+          git diff --exit-code
+
+      - name: Analyze
+        run: dart run melos exec -- flutter analyze .
+
+      - name: Run Tests
+        run: dart run melos exec --dir-exists="test" -- flutter test --coverage
+
+      - name: Test web video in Chrome
+        working-directory: packages/survey_kit_video
+        run: flutter test --no-pub --platform chrome test/browser/web_video_checks.dart
+
+      - name: Upload Coverage
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-lcov
+          path: packages/**/coverage/lcov.info
+          if-no-files-found: warn
+
+  web-wasm:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version-file: .fvmrc
+          cache: true
+
+      - name: Resolve Workspace Dependencies
+        run: flutter pub get
+
+      - name: Build Example for Web (Wasm)
+        working-directory: packages/survey_kit/example
+        run: flutter build web --wasm

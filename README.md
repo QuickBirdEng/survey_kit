@@ -1,69 +1,69 @@
 <p align="center">
-<img src="https://github.com/quickbirdstudios/survey_kit/blob/main/example/assets/surveykit_logo.png?raw=true" width="500">
+<img src="packages/survey_kit/example/assets/surveykit_logo.png" width="500">
 </p>
 
 # SurveyKit: Create beautiful surveys with Flutter (inspired by [iOS ResearchKit Surveys](https://researchkit.org/docs/docs/Survey/CreatingSurveys.html))
 
-Do you want to display a questionnaire to get the opinion of your users? A survey for a medical trial? A series of instructions in a manual-like style?   
-SurveyKit is an Flutter library that allows you to create exactly that.
+Do you want to display a questionnaire to get the opinion of your users? A survey for a medical trial? A series of instructions in a manual-like style?
+SurveyKit is a Flutter library that allows you to create exactly that.
 
 Thematically it is built to provide a feeling of a professional research survey. The library aims to be visually clean, lean and easily configurable.
 We aim to keep the functionality close to [iOS ResearchKit Surveys](https://researchkit.org/docs/docs/Survey/CreatingSurveys.html). We also created a SurveyKit version for native Android developers, [check it out here](https://github.com/quickbirdstudios/SurveyKit)
 
-This is an early version and work in progress. Do not hesitate to give feedback, ideas or improvements via an issue.
-
 # Examples
 ###### Flow
 <p align="center">
-<img src="https://github.com/quickbirdstudios/survey_kit/blob/main/example/assets/survey-kit-demo.gif?raw=true" width="350">
+<img src="packages/survey_kit/example/assets/survey-kit-demo.gif" width="350">
 </p>
 
-###### Screenshots
 
-| | | | | | 
-| :---: | :---: | :---: | :---: | :---: |
-| <img src="https://github.com/quickbirdstudios/survey_kit/blob/main/example/assets/step_01_ios.png?raw=true" width="200"> | <img src="https://github.com/quickbirdstudios/survey_kit/blob/main/example/assets/step_02_ios.png?raw=true" width="200"> | <img src="https://github.com/quickbirdstudios/survey_kit/blob/main/example/assets/step_03_ios.png?raw=true" width="200"> | <img src="https://github.com/quickbirdstudios/survey_kit/blob/main/example/assets/step_04_ios.png?raw=true" width="200"> | <img src="https://github.com/quickbirdstudios/survey_kit/blob/main/example/assets/step_05_ios.png?raw=true" width="200"> |
-
-## 📚 Overview: Creating Research Surveys
+## 📚 Overview
 - [What SurveyKit does for you](#what-surveykit-does-for-you)
-- [What SurveyKit does not (yet) do for you](#what-surveykit-does-not-yet-do-for-you)
-- [🏃 Setup](#-🏃-setup)
-  - [1. Add the dependecy](#1-add-the-dependecy)
-  - [2. Install it](#2-install-it)
-  - [3. Import it](#3-import-it)
+- [🏃 Setup](#-setup)
 - [💻 Usage](#-usage)
-  - [Create survey steps](#create-survey-steps)
-  - [Create a Task](#create-a-task)
+  - [Create steps](#create-steps)
+  - [Create a survey](#create-a-survey)
+  - [Branching surveys](#branching-surveys)
   - [Evaluate the results](#evaluate-the-results)
   - [Style](#style)
-  - [Start the survey](#start-the-survey)
-- [📇 Custom steps](#-custom-steps)
-- [🍏vs🤖 : Comparison of Flutter SurveyKit, SurveyKit on Android to ResearchKit on iOS](#-🍏vs🤖-:-comparison-of-flutter-surveykit,-surveykit-on-android-to-researchkit-on-iOS)
+  - [Localization](#localization)
+- [🔌 Plugin packages](#-plugin-packages)
+- [📇 Custom rendering](#-custom-rendering)
+- [🤖 JSON support](#-json-support)
 - [👤 Author](#-author)
 - [❤️ Contributing](#️-contributing)
 - [📃 License](#-license)
 
 ## What SurveyKit does for you
--   Simplifies the creation of surveys
--   Provides rich animations and transitions out of the box (custom animations planned)
--   Build with a consistent, lean, simple style, to fit research purposes
--   Survey navigation can be linear or based on a decision tree (directed graph)
--   Gathers results and provides them in a convinient manner to the developer for further use
--   Gives you complete freedom on creating your own questions
--   Allows you to customize the style
--   Provides an API and structure that is very similar to [iOS ResearchKit Surveys](https://researchkit.org/docs/docs/Survey/CreatingSurveys.html)
+- Simplifies the creation of surveys
+- Provides rich animations and transitions out of the box
+- Built with a consistent, lean, simple style to fit research purposes
+- Survey navigation can be linear or based on a decision tree (directed graph)
+- Gathers results and provides them in a convenient manner for further use
+- Extensible answer and content rendering via a registry/plugin model
+- Optional media plugins (`audio`, `video`, `lottie`)
+- Gives you complete freedom on creating your own question types
+- Provides an API and structure inspired by [iOS ResearchKit Surveys](https://researchkit.org/docs/docs/Survey/CreatingSurveys.html)
 
-## What SurveyKit does not (yet) do for you
-As stated before, this is an early version and a work in progress. We aim to extend this library until it matches the functionality of the [iOS ResearchKit Surveys](https://researchkit.org/docs/docs/Survey/CreatingSurveys.html).
+# 🏃 Setup
 
-# 🏃 Setup  
-To use this plugin, add flutter_surveykit as a dependency in your pubspec.yaml file.
+This repository contains the 2.0 release candidate. Check [pub.dev](https://pub.dev/packages/survey_kit/versions) for available versions before using the hosted examples below.
 
-## 1. Add the dependecy
+**Using Git?** The core moved to `packages/survey_kit`. See [Git dependencies](MIGRATION.md#git-dependencies) to try the candidate or stay on 0.3.3. The [migration guide](MIGRATION.md) covers existing apps and saved results.
+
+## 1. Add the dependency
 `pubspec.yaml`
 ```yaml
 dependencies:
-  survey_kit: ^0.1.1
+  survey_kit: ^2.0.0-rc.2
+```
+
+Add media packages only when you need them:
+```yaml
+dependencies:
+  survey_kit_audio: ^2.0.0-rc.2
+  survey_kit_video: ^2.0.0-rc.2
+  survey_kit_lottie: ^2.0.0-rc.2
 ```
 
 ## 2. Install it
@@ -77,332 +77,241 @@ import 'package:survey_kit/survey_kit.dart';
 ```
 
 # 💻 Usage
-## Example
-A working example project can be found [HERE](example/)
 
-### Create survey steps
-To create a step, create an instance of one of these 3 classes:
-#### `InstructionStep`
+## Create steps
+To build a survey, create a list of `Step` objects. Each step can have a title, body content, and an answer format:
+
 ```dart
-InstructionStep(
-    title: 'Your journey starts here',
-    text: 'Have fun with a quick survey',
+final steps = [
+  Step(
+    id: 'intro',
+    content: const [TextContent(text: 'Welcome to the survey')],
     buttonText: 'Start survey',
-);
-```
-The `title` is the general title of the Survey you want to conduct.   
-The `text` is, in this case, the introduction text which should give an introduction, about what the survey is about.  
-The `buttonText` specifies the text of the button, which will start the survey.
-All of these properties have to be resource Ids.
-
-#### `CompletionStep`
-```dart
-CompletionStep(
-    title: 'You are done',
-    text: 'You have finished !!!',
+  ),
+  Step(
+    id: 'name',
+    content: const [TextContent(text: 'What is your name?')],
+    answerFormat: const TextAnswerFormat(hint: 'Your name'),
+    buttonText: 'Continue',
+  ),
+  Step(
+    id: 'age',
+    content: const [TextContent(text: 'How old are you?')],
+    answerFormat: const IntegerAnswerFormat(hint: 'Your age'),
+    buttonText: 'Continue',
+  ),
+  Step(
+    id: 'done',
+    content: const [TextContent(text: 'Thanks for completing the survey!')],
     buttonText: 'Submit survey',
+  ),
+];
+```
+
+The following answer formats are supported:
+- `TextAnswerFormat`
+- `IntegerAnswerFormat`
+- `DoubleAnswerFormat`
+- `MultipleDoubleAnswerFormat`
+- `ScaleAnswerFormat`
+- `SingleChoiceAnswerFormat`
+- `MultipleChoiceAnswerFormat`
+- `MultipleChoiceAutoCompleteAnswerFormat`
+- `BooleanAnswerFormat`
+- `DateAnswerFormat`
+- `TimeAnswerFormat`
+
+Built-in content types are `TextContent`, `StyledTextContent`, `MarkdownContent`, `ImageContent` and `SectionContent`.
+
+## Create a survey
+Pass your steps to `SurveyFlow` and render it with the `SurveyKit` widget:
+
+```dart
+final task = SurveyFlow(id: 'my_survey', steps: steps);
+
+SurveyKit(
+  task: task,
+  onResult: (SurveyResult result) {
+    // inspect result.finishReason and result.results
+  },
 );
 ```
-The `title` is the general title of the Survey you want to conduct, same as for the `InstructionStep`.   
-The `text` is here should be something motivational: that the survey has been completed successfully.   
-The `buttonText` specifies the text of the button, which will end the survey.
-All of these properties have to be resource Ids.
 
-#### `QuestionStep`
+## Branching surveys
+When `navigationRules` is empty, the flow is sequential. Use `ConditionalNavigationRule` to build decision trees:
+
 ```dart
-QuestionStep(
-    title: 'Sample title',
-    text: 'Sample text',
-    answerFormat: TextAnswerFormat(
-        maxLines: 5,
+final task = SurveyFlow(
+  id: 'branching',
+  steps: [
+    Step(
+      id: 'medication',
+      content: const [TextContent(text: 'Are you using any medication?')],
+      answerFormat: SingleChoiceAnswerFormat(
+        choices: [
+          TextChoice(id: 'yes', value: 'yes', text: 'Yes'),
+          TextChoice(id: 'no', value: 'no', text: 'No'),
+        ],
+      ),
+      buttonText: 'Continue',
     ),
+    Step(
+      id: 'yes-step',
+      content: const [TextContent(text: 'Please list your medication.')],
+      answerFormat: const TextAnswerFormat(),
+      buttonText: 'Next',
+    ),
+    Step(id: 'no-step', content: const [TextContent(text: 'You selected No.')], buttonText: 'Next'),
+    Step(id: 'done', content: const [TextContent(text: 'Done!')], buttonText: 'Submit survey'),
+  ],
+  navigationRules: {
+    'yes-step': DirectNavigationRule('done'),
+    'medication': ConditionalNavigationRule(
+      resultToStepIdentifierMapper: (_, input) {
+        final choice = input?.result as TextChoice?;
+        if (choice?.id == 'yes') return const NavigateToStep('yes-step');
+        if (choice?.id == 'no') return const NavigateToStep('no-step');
+        return const NavigateToNextInList();
+      },
+    ),
+  },
 );
 ```
-The `title` same as for the `InstructionStep` and `CompletionStep`.   
-The `text` the actual question you want to ask. Depending on the answer type of this, you should set the next property.  
-The `answerFormat` specifies the type of question (the type of answer to the question) you want to ask. Currently there these types supported:
--   `TextAnswerFormat`
--   `IntegerAnswerFormat`
--   `ScaleAnswerFormat`
--   `SingleChoiceAnswerFormat`
--   `MultipleChoiceAnswerFormat`
--   `BooleanAnswerFormat`
 
-All that's left is to collect your steps in a list or add them inline in the widget.
-```dart
-var steps = [step1, step2, step3, ...]
-```
+## Validation and progress
 
-### Create a Task
-Next you need a task. Each survey has **exactly one** task. A `Task` is used to define how the user should navigate through your `steps`. <br><br>
-
-#### OrderedTask
-```dart
-var task = OrderedTask(steps: steps)
-```
-The `OrderedTask` just presents the questions in order, as they are given.
-
-#### NavigableOrderedTask
-````dart
-var task = NavigableOrderedTask(steps: steps)
-````
-The `NavigableOrderedTask` allows you to specify navigation rules.<br>
-There are two types of navigation rules:
-  
-With the `DirectStepNavigationRule` you say that after this step, another specified step should follow.
-```dart
-task.addNavigationRule(
-  forTriggerStepIdentifier: steps[4].id,
-  navigationRule: DirectStepNavigationRule(
-      destinationStepStepIdentifier: steps[6].id
-  ),
-);
-```
-  
-With the `MultipleDirectionStepNavigationRule` you can specify the next step, depending on the answer of the step.
-```dart
-task.addNavigationRule(
-  forTriggerStepIdentifier: task.steps[6].id,
-  navigationRule: ConditionalNavigationRule(
-    resultToStepIdentifierMapper: (input) {
-      switch (input) {
-        case "Yes":
-          return task.steps[0].id;
-        case "No":
-          return task.steps[7].id;
-        default:
-          return null;
-      }
-    },
-  ),
-);
-
-```
-
-### Evaluate the results
-When the survey is finished, you get a callback. No matter of the `FinishReason`, you always get all results gathered until now.   
-The `SurveyResult` contains a list of `StepResult`s and the `FinishReason`. The `StepResult` contains a list of `QuestionResult`s.
-```dart
- SurveyKit(
-    onResult: (SurveyResult result) {
-      //Read finish reason from result (result.finishReason)
-      //and evaluate the results
-    },
-)
-```
-### Export the results to JSON
-After obtaining the `SurveyResult` object in the callback described above, you can use its `toJson()` method to either print the results in a json format, or to pass that json (Map) object on, and for example store it (in your DB, SharedPreferences, as a separate file etc.)
-```dart
- SurveyKit(
-    onResult: (SurveyResult result) {
-      final jsonResult = result.toJson();
-      // print the json-formatted results
-      debugPrint(jsonEncode(jsonResult));
-      // or store them
-      yourDbHandler.store(jsonResult);
-    },
-)
-```
-
-### Style
-There are already many adaptive elements for Android and IOS implemented. In the future development other parts will be adapted too.
-The styling can be adjusted by the build in Flutter theme.
-
-| textTheme   |  Used in                    |
-|-------------|-----------------------------|
-| headline2   | Title of question           |
-| headline5   | Text of question            |
-| bodyText2   | Text of ListTiles           |
-| subtitle1   | Textstyle used in TextFields|
-
-### Localization
-If you want to override the fixed texts or adapt them to different languages like close, next, .... You need to provide SurveyKit a Map of translations
+Use `answerValidators` to validate nonempty answers by step ID after the field checks pass. Return an error message to keep the user on the step or `null` to accept the answer. A validator may also return a future. SurveyKit disables Next while it waits, ignores stale replies and offers Retry if the validator throws.
 
 ```dart
 SurveyKit(
-    localizations: {
-        'cancel': 'Cancel',
-    }
+  task: flow,
+  onResult: handleResult,
+  answerValidators: {
+    'nickname': (context, answer) =>
+        (answer.result as String).trim().length < 3
+            ? 'Use at least three characters'
+            : null,
+  },
+  surveyProgressbarConfiguration: SurveyProgressConfiguration(
+    resolveProgress: SurveyProgressConfiguration.byVisitedSteps,
+  ),
+)
+```
+
+The standard step shows inline messages in English and German. Inside a custom shell, add `const AnswerValidationStatus()` or read `QuestionAnswer.of(context)` for the message, pending state and retry callback. Optional fields accept an empty answer. Entered values must satisfy the format.
+
+Progress normally uses the step index. `byVisitedSteps` counts distinct visited steps and estimates the remaining length from the steps after the current one. It never evaluates future branch rules. Supply a custom resolver returning one-based `(current: n, total: m)` for an exact route length. The existing visual label builder still receives a zero-based index.
+
+## Evaluate the results
+When the survey finishes you receive a `SurveyResult` containing a list of `StepResult`s and the `FinishReason`:
+
+```dart
+SurveyKit(
+  task: task,
+  onResult: (SurveyResult result) {
+    // result.finishReason — completed, discarded, etc.
+    // result.results — list of StepResult
+    final jsonResult = result.toJson();
+  },
 );
 ```
-Here is a complete list of keys that can be overriden:
 
-| key   |  value |
-|-------|--------|
-| cancel| cancel |
-| next  | next   |
-|       |        |
+The default Cancel button reports `FinishReason.discarded`. When `onResult` fires, close the survey route or replace the survey with your own results view. A deferred navigation callback can continue its original step only once.
 
+## Style
+Styling is done through Flutter's standard theming. SurveyKit adapts to your `ThemeData` automatically.
 
-### Start the survey
-All that's left is to insert the survey in the widget tree and enjoy.🎉🎊
+## Localization
+
+The progress indicator announces a percentage. To include a step count, pass `localizations: const {'progress': 'Step {current} of {total}'}` to `SurveyKit`. This announcement starts at 1. The existing progress label builder still uses a zero-based index.
+
+The media plugins also accept `audioLoading`, `audioRetry`, `audioPlay`, `audioPause`, `videoLoading` and `videoRetry` in the same `localizations` map.
+
+Add `flutter_localizations` to your dependencies.
+
+```yaml
+dependencies:
+  flutter_localizations:
+    sdk: flutter
+```
+
+Then add `SurveyKitLocalizations.delegate` to your app's localization delegates:
+
 ```dart
-Scaffold(
-    body: SurveyKit(
-         onResult: (SurveyResult result) {
-            //Evaluate results
-          },
-          task: OrderedTask(),
-          theme: CustomThemeData(),
-    )
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:survey_kit/survey_kit.dart';
+
+MaterialApp(
+  localizationsDelegates: const [
+    SurveyKitLocalizations.delegate,
+    GlobalMaterialLocalizations.delegate,
+    GlobalWidgetsLocalizations.delegate,
+    GlobalCupertinoLocalizations.delegate,
+  ],
+  supportedLocales: SurveyKitLocalizations.supportedLocales,
+)
+```
+
+# 🔌 Plugin packages
+
+Media and animation support is provided by dedicated packages. Register them via `registries`:
+
+```dart
+import 'package:survey_kit_audio/survey_kit_audio.dart';
+import 'package:survey_kit_video/survey_kit_video.dart';
+import 'package:survey_kit_lottie/survey_kit_lottie.dart';
+
+SurveyKit(
+  task: task,
+  onResult: (result) {},
+  registries: [
+    SurveyKitAudio(),
+    SurveyKitVideo(),
+    SurveyKitLottie(),
+  ],
 );
 ```
 
+# 📇 Custom rendering
 
-# 📇 Custom steps
-At some point, you might wanna define your own custom question steps. 
-That could, for example, be a question which prompts the user to pick color values or even sound samples. 
-These are not implemented yet but you can easily create them yourself: 
+Provide custom builders directly to `SurveyKit` for one-off answer or content types:
 
-You'll need a `CustomResult` and a `CustomStep`. The Result class tells SurveyKit which data you want to save. 
 ```dart
-class CustomResult extends QuestionResult<String> {
-    final String customData;
-    final String valueIdentifier;
-    final Identifier identifier;
-    final DateTime startDate;
-    final DateTime endDate;
-    final String value; //Custom value
-}
+SurveyKit(
+  task: task,
+  onResult: (result) {},
+  answerViewBuilders: {
+    MyAnswerFormat: (format, step, stepResult) => MyAnswerView(
+      format: format as MyAnswerFormat,
+    ),
+  },
+  contentWidgetBuilders: {
+    MyContent: (content) => MyContentWidget(content as MyContent),
+  },
+);
 ```
-Next you'll need a CustomStep class. It is recommended to use the `StepView` widget as your foundation. It gives you the AppBar and the next button. 
+
+For reusable extensions, implement `SurveyKitPlugin` and pass it via `registries`.
+
+# 🤖 JSON support
+
+Load a survey from JSON:
+
 ```dart
-class CustomStep extends Step {
-  final String title;
-  final String text;
-
-  CustomStep({
-    @required StepIdentifier id,
-    bool isOptional = false,
-    String buttonText = 'Next',
-    this.title,
-    this.text,
-  }) : super(isOptional, id, buttonText);
-
-  @override
-  Widget createView({@required QuestionResult questionResult}) {
-      return StepView(
-            step: widget.questionStep,
-            result: () => CustomResult(
-                id: id,
-                startDate: DateTime.now(),
-                endDate: DateTime.now(),
-                valueIdentifier: 'custom'//Identification for NavigableTask,
-                result: 'custom_result',
-            ),
-            title: Text('Title'),
-            child: Container(), //Add your view here
-        );
-  }
-}
+final survey = SurveyDefinition.fromJson(jsonMap);
 ```
 
+For custom or plugin types, register JSON factories before deserializing:
 
-If you want to create a complete custom view or just override the navigation behavior you should use the SurveyController with its three methods:
-* onNextStep()
-* onStepBack()
-* onCloseSurvey()
+```dart
+AnswerFormat.registerFromJson('my_answer', MyAnswerFormat.fromJson);
+Content.registerFromJson('my_content', MyContent.fromJson);
 
-# 🍏vs🤖 : Comparison of Flutter SurveyKit, [SurveyKit on Android](https://github.com/quickbirdstudios/SurveyKit) to [ResearchKit on iOS](https://researchkit.org/docs/docs/Survey/CreatingSurveys.html)
-This is an overview of which features [iOS ResearchKit Surveys](https://researchkit.org/docs/docs/Survey/CreatingSurveys.html) provides and which ones are already supported by [SurveyKit on Android](https://github.com/quickbirdstudios/SurveyKit).
-The goal is to make all three libraries match in terms of their functionality.
-
-<p> 
-<img src="https://github.com/quickbirdstudios/survey_kit/blob/main/example/assets/survey-kit-features.png?raw=true">
-</p>
-
-
-# 🤖 : Create your Survey via JSON
-You are also able to load and create your survey via JSON. This gives you the oppertunity to dynamicly configure and deliver different surveys.
-To create your survey in JSON is almost as easy as in Dart.
-Just call ```dart Task.fromJson() ``` with your JSON-File or Response. The JSON should look like this:
-
-```json
-{
-    "id": "123",
-    "type": "navigable",
-    "rules": [
-        {
-            "type": "conditional",
-            "triggerStepIdentifier": {
-                "id": "3"
-            },
-            "values": {
-                "Yes": "2",
-                "No": "10"
-            }
-        },
-        {
-            "type": "direct",
-            "triggerStepIdentifier": {
-                "id": "1"
-            },
-            "destinationStepIdentifier": {
-                "id": "3"
-            }
-        },
-        {
-            "type": "direct",
-            "triggerStepIdentifier": {
-                "id": "2"
-            },
-            "destinationStepIdentifier": {
-                "id": "10"
-            }
-        }
-    ],
-    "steps": [
-        {
-            "stepIdentifier": {
-                "id": "1"
-            },
-            "type": "intro",
-            "title": "Welcome to the\nQuickBird Studios\nHealth Survey",
-            "text": "Get ready for a bunch of super random questions!",
-            "buttonText": "Let's go!"
-        },
-        {
-            "stepIdentifier": {
-                "id": "2"
-            },
-            "type": "question",
-            "title": "How old are you?",
-            "answerFormat": {
-                "type": "integer",
-                "defaultValue": 25,
-                "hint": "Please enter your age"
-            }
-        },
-        {
-            "stepIdentifier": {
-                "id": "3"
-            },
-            "type": "question",
-            "title": "Medication?",
-            "text": "Are you using any medication",
-            "answerFormat": {
-                "type": "bool",
-                "positiveAnswer": "Yes",
-                "negativeAnswer": "No",
-                "result": "POSITIVE"
-            }
-        },    
-        {
-            "stepIdentifier": {
-                "id": "10"
-            },
-            "type": "completion",
-            "text": "Thanks for taking the survey, we will contact you soon!",
-            "title": "Done!",
-            "buttonText": "Submit survey"
-        }
-    ]
-}
+// Plugin types
+Content.registerFromJson(AudioContent.type, AudioContent.fromJson);
+Content.registerFromJson(VideoContent.type, VideoContent.fromJson);
+Content.registerFromJson(LottieContent.type, LottieContent.fromJson);
 ```
-
-
-You can find the complete example [HERE](https://github.com/quickbirdstudios/survey_kit/blob/main/example/assets/example_json.json)
-  
 
 # 👤 Author
 This Flutter library is created with 💙 by [QuickBird Studios](https://quickbirdstudios.com/).
@@ -410,7 +319,7 @@ This Flutter library is created with 💙 by [QuickBird Studios](https://quickbi
 # ❤️ Contributing
 Open an issue if you need help, if you found a bug, or if you want to discuss a feature request.
 
-Open a PR if you want to make changes to SurveyKit.
+Target 2.x pull requests at `develop`. See the [contribution guide](CONTRIBUTING.md) for workspace checks.
 
 # 📃 License
 SurveyKit is released under an MIT license. See [License](LICENSE) for more information.
