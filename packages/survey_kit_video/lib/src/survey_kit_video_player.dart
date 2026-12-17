@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:chewie/chewie.dart';
 import 'package:flutter/material.dart';
+import 'package:survey_kit/survey_kit.dart' show SurveyConfiguration;
 import 'package:video_player/video_player.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 
@@ -20,15 +23,13 @@ class SurveyKitVideoPlayer extends StatefulWidget {
 }
 
 class _SurveyKitVideoPlayerState extends State<SurveyKitVideoPlayer> {
-  final Key _visibilityKey = UniqueKey();
   VideoPlayerController? _controller;
   ChewieController? _chewieController;
-  bool _hasError = false;
 
   @override
   void initState() {
     super.initState();
-    _initialize();
+    _load();
   }
 
   @override
@@ -37,60 +38,99 @@ class _SurveyKitVideoPlayerState extends State<SurveyKitVideoPlayer> {
     if (oldWidget.videoUrl != widget.videoUrl ||
         oldWidget.loop != widget.loop ||
         oldWidget.autoPlay != widget.autoPlay) {
-      _disposeControllers();
-      _initialize();
+      _load();
     }
   }
 
-  Future<void> _initialize() async {
-    final controller = VideoPlayerController.networkUrl(
-      Uri.parse(widget.videoUrl),
-    );
+  void _load() {
+    _disposeControllers();
+    final url = Uri.tryParse(widget.videoUrl);
+    if (url == null || widget.videoUrl.trim().isEmpty) {
+      return;
+    }
+    final controller = VideoPlayerController.networkUrl(url);
     _controller = controller;
-    _hasError = false;
+    unawaited(_initialize(controller));
+  }
+
+  Future<void> _initialize(VideoPlayerController controller) async {
     try {
       await controller.initialize();
-    } catch (error, stackTrace) {
-      FlutterError.reportError(
-        FlutterErrorDetails(
-          exception: error,
-          stack: stackTrace,
-          library: 'survey_kit_video',
-          context: ErrorDescription('while initializing video'),
-        ),
-      );
-      if (mounted && controller == _controller) {
-        setState(() => _hasError = true);
+      if (!mounted || controller != _controller) {
+        return;
       }
-      return;
-    }
-    if (!mounted || controller != _controller) {
-      return;
-    }
-    setState(() {
-      _chewieController = ChewieController(
+      if (controller.value.errorDescription case final error?) {
+        throw StateError(error);
+      }
+      controller.addListener(_checkPlayback);
+      final chewie = ChewieController(
         videoPlayerController: controller,
         autoPlay: widget.autoPlay,
         looping: widget.loop,
       );
-    });
+      setState(() => _chewieController = chewie);
+    } catch (error, stackTrace) {
+      _fail(controller, error, stackTrace);
+    }
   }
 
-  void _retry() {
+  void _checkPlayback() {
+    final controller = _controller;
+    final error = controller?.value.errorDescription;
+    if (controller != null && error != null) {
+      _fail(controller, StateError(error), StackTrace.current);
+    }
+  }
+
+  void _fail(
+    VideoPlayerController controller,
+    Object error,
+    StackTrace stackTrace,
+  ) {
+    if (!mounted || controller != _controller) {
+      return;
+    }
+    final loading = _chewieController == null;
     setState(_disposeControllers);
-    _initialize();
+    FlutterError.reportError(
+      FlutterErrorDetails(
+        exception: error,
+        stack: stackTrace,
+        library: 'survey_kit_video',
+        context: ErrorDescription(
+          loading ? 'while initializing video' : 'during video playback',
+        ),
+      ),
+    );
   }
 
   void _disposeControllers() {
+    final controller = _controller;
+    _controller = null;
+    controller?.removeListener(_checkPlayback);
     _chewieController?.dispose();
     _chewieController = null;
-    _controller?.dispose();
-    _controller = null;
+    unawaited(
+      controller?.dispose().catchError((Object error, StackTrace stackTrace) {
+        FlutterError.reportError(
+          FlutterErrorDetails(
+            exception: error,
+            stack: stackTrace,
+            library: 'survey_kit_video',
+            context: ErrorDescription('while disposing video'),
+          ),
+        );
+      }),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_hasError) {
+    final labels = context
+        .dependOnInheritedWidgetOfExactType<SurveyConfiguration>()
+        ?.localizations;
+    final controller = _controller;
+    if (controller == null) {
       return SizedBox(
         height: 200,
         child: Center(
@@ -98,7 +138,11 @@ class _SurveyKitVideoPlayerState extends State<SurveyKitVideoPlayer> {
             mainAxisSize: MainAxisSize.min,
             children: [
               const Icon(Icons.videocam_off_outlined, size: 48),
-              IconButton(icon: const Icon(Icons.refresh), onPressed: _retry),
+              IconButton(
+                tooltip: labels?['videoRetry'] ?? 'Retry video',
+                icon: const Icon(Icons.refresh),
+                onPressed: () => setState(_load),
+              ),
             ],
           ),
         ),
@@ -107,19 +151,32 @@ class _SurveyKitVideoPlayerState extends State<SurveyKitVideoPlayer> {
 
     final chewieController = _chewieController;
     if (chewieController == null) {
-      return const SizedBox(
+      return SizedBox(
         height: 200,
-        child: Center(child: CircularProgressIndicator.adaptive()),
+        child: Center(
+          child: CircularProgressIndicator.adaptive(
+            semanticsLabel: labels?['videoLoading'] ?? 'Loading video',
+          ),
+        ),
       );
     }
 
     return AspectRatio(
       aspectRatio: chewieController.aspectRatio ?? 16 / 9,
       child: VisibilityDetector(
-        key: _visibilityKey,
+        key: ObjectKey(controller),
         onVisibilityChanged: (info) {
-          if (info.visibleFraction == 0 && mounted) {
-            _controller?.pause();
+          if (info.visibleFraction == 0 &&
+              controller == _controller &&
+              controller.value.isPlaying) {
+            unawaited(
+              controller.pause().catchError((
+                Object error,
+                StackTrace stackTrace,
+              ) {
+                _fail(controller, error, stackTrace);
+              }),
+            );
           }
         },
         child: Chewie(controller: chewieController),

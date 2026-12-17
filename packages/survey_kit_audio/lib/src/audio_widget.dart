@@ -16,45 +16,13 @@ class AudioWidget extends StatefulWidget {
 }
 
 class _AudioWidgetState extends State<AudioWidget> {
-  final AudioPlayer _player = AudioPlayer();
+  AudioPlayer? _player;
   final List<StreamSubscription<Object?>> _subscriptions = [];
-  int _loadGeneration = 0;
   bool _isLoading = true;
-  bool _hasError = false;
-  bool _isPlaying = false;
-  bool _isCompleted = false;
-  Duration _duration = Duration.zero;
-  Duration _position = Duration.zero;
 
   @override
   void initState() {
     super.initState();
-    _subscriptions
-      ..add(
-        _player.playerStateStream.listen((state) {
-          if (!mounted) {
-            return;
-          }
-          setState(() {
-            _isPlaying = state.playing;
-            _isCompleted = state.processingState == ProcessingState.completed;
-          });
-        }),
-      )
-      ..add(
-        _player.durationStream.listen((duration) {
-          if (mounted) {
-            setState(() => _duration = duration ?? Duration.zero);
-          }
-        }),
-      )
-      ..add(
-        _player.positionStream.listen((position) {
-          if (mounted) {
-            setState(() => _position = position);
-          }
-        }),
-      );
     _load();
   }
 
@@ -62,67 +30,120 @@ class _AudioWidgetState extends State<AudioWidget> {
   void didUpdateWidget(covariant AudioWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.audioContent.url != widget.audioContent.url) {
-      _isLoading = true;
-      _hasError = false;
       _load();
     }
   }
 
-  Future<void> _load() async {
-    final generation = ++_loadGeneration;
+  void _load() {
+    _release();
+    final url = widget.audioContent.url;
+    if (url.trim().isEmpty || Uri.tryParse(url) == null) {
+      return;
+    }
+    final player = AudioPlayer();
+    _player = player;
+    _isLoading = true;
+    _subscriptions.add(
+      player.errorStream.listen(
+        (error) => _fail(player, error, StackTrace.current),
+      ),
+    );
+    unawaited(_initialize(player, url));
+  }
+
+  Future<void> _initialize(AudioPlayer player, String url) async {
     try {
-      await _player.setUrl(widget.audioContent.url);
-    } catch (error, stackTrace) {
-      FlutterError.reportError(
-        FlutterErrorDetails(
-          exception: error,
-          stack: stackTrace,
-          library: 'survey_kit_audio',
-          context: ErrorDescription('while loading audio'),
-        ),
-      );
-      if (mounted && generation == _loadGeneration) {
-        setState(() {
-          _isLoading = false;
-          _hasError = true;
-        });
+      await player.setUrl(url);
+      if (!mounted || player != _player) {
+        return;
       }
-      return;
-    }
-    if (!mounted || generation != _loadGeneration) {
-      return;
-    }
-    setState(() => _isLoading = false);
-    if (widget.audioContent.autoPlay) {
-      unawaited(_player.play());
+
+      void refresh(Object? _) {
+        if (mounted && player == _player) {
+          setState(() {});
+        }
+      }
+
+      _subscriptions
+        ..add(player.playerStateStream.listen(refresh))
+        ..add(player.durationStream.listen(refresh))
+        ..add(player.positionStream.listen(refresh));
+      setState(() => _isLoading = false);
+      if (widget.audioContent.autoPlay) {
+        await player.play();
+      }
+    } catch (error, stackTrace) {
+      _fail(player, error, stackTrace);
     }
   }
 
-  void _retry() {
-    setState(() {
-      _isLoading = true;
-      _hasError = false;
-    });
-    _load();
-  }
-
-  Future<void> _togglePlayback() async {
-    if (_isPlaying && !_isCompleted) {
-      await _player.pause();
+  void _fail(AudioPlayer player, Object error, StackTrace stackTrace) {
+    if (!mounted || player != _player) {
       return;
     }
-    if (_isCompleted) {
-      await _player.seek(Duration.zero);
+    final loading = _isLoading;
+    setState(_release);
+    FlutterError.reportError(
+      FlutterErrorDetails(
+        exception: error,
+        stack: stackTrace,
+        library: 'survey_kit_audio',
+        context: ErrorDescription(
+          loading ? 'while loading audio' : 'during audio playback',
+        ),
+      ),
+    );
+  }
+
+  Future<void> _togglePlayback(AudioPlayer player) async {
+    try {
+      if (player.processingState == ProcessingState.completed) {
+        await player.seek(Duration.zero);
+        if (player != _player) {
+          return;
+        }
+      } else if (player.playing) {
+        await player.pause();
+        return;
+      }
+      await player.play();
+    } catch (error, stackTrace) {
+      _fail(player, error, stackTrace);
     }
-    await _player.play();
+  }
+
+  Future<void> _seek(AudioPlayer player, double seconds) async {
+    try {
+      await player.seek(Duration(seconds: seconds.toInt()));
+    } catch (error, stackTrace) {
+      _fail(player, error, stackTrace);
+    }
+  }
+
+  void _release() {
+    final player = _player;
+    _player = null;
+    for (final subscription in _subscriptions) {
+      unawaited(subscription.cancel());
+    }
+    _subscriptions.clear();
+    unawaited(
+      player?.dispose().catchError((Object error, StackTrace stackTrace) {
+        FlutterError.reportError(
+          FlutterErrorDetails(
+            exception: error,
+            stack: stackTrace,
+            library: 'survey_kit_audio',
+            context: ErrorDescription('while disposing audio'),
+          ),
+        );
+      }),
+    );
   }
 
   @override
   void dispose() {
-    for (final subscription in _subscriptions) {
-      subscription.cancel();
-    }
-    _player.dispose();
+    _release();
     super.dispose();
   }
 
@@ -174,21 +195,32 @@ class _AudioWidgetState extends State<AudioWidget> {
   }
 
   Widget _buildPlayer() {
-    if (_hasError) {
+    final labels = context
+        .dependOnInheritedWidgetOfExactType<SurveyConfiguration>()
+        ?.localizations;
+    final player = _player;
+    if (player == null) {
       return Column(
         children: [
           const Icon(Icons.music_off_outlined, size: 48),
-          IconButton(icon: const Icon(Icons.refresh), onPressed: _retry),
+          IconButton(
+            tooltip: labels?['audioRetry'] ?? 'Retry audio',
+            icon: const Icon(Icons.refresh),
+            onPressed: () => setState(_load),
+          ),
         ],
       );
     }
 
-    final maxSeconds = _duration.inSeconds.toDouble();
-    final positionSeconds = math.min(
-      _position.inSeconds.toDouble(),
+    final duration = player.duration ?? Duration.zero;
+    final position = player.position;
+    final maxSeconds = math.max(0.0, duration.inSeconds.toDouble());
+    final positionSeconds = position.inSeconds.toDouble().clamp(
+      0.0,
       maxSeconds,
     );
-    final showPause = _isPlaying && !_isCompleted;
+    final showPause =
+        player.playing && player.processingState != ProcessingState.completed;
 
     return Column(
       children: [
@@ -196,23 +228,28 @@ class _AudioWidgetState extends State<AudioWidget> {
           height: 64,
           child: Center(
             child: _isLoading
-                ? const CircularProgressIndicator.adaptive()
+                ? CircularProgressIndicator.adaptive(
+                    semanticsLabel: labels?['audioLoading'] ?? 'Loading audio',
+                  )
                 : IconButton(
+                    tooltip: showPause
+                        ? (labels?['audioPause'] ?? 'Pause audio')
+                        : (labels?['audioPlay'] ?? 'Play audio'),
                     iconSize: 48,
                     icon: Icon(
                       showPause
                           ? Icons.pause_circle_filled
                           : Icons.play_circle_filled,
                     ),
-                    onPressed: _togglePlayback,
+                    onPressed: () => _togglePlayback(player),
                   ),
           ),
         ),
         Slider(
           value: positionSeconds,
           max: maxSeconds,
-          onChanged: maxSeconds > 0
-              ? (value) => _player.seek(Duration(seconds: value.toInt()))
+          onChanged: !_isLoading && maxSeconds > 0
+              ? (value) => _seek(player, value)
               : null,
         ),
         Padding(
@@ -220,8 +257,8 @@ class _AudioWidgetState extends State<AudioWidget> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(_formatDuration(_position)),
-              Text(_formatDuration(_duration)),
+              Text(_formatDuration(position)),
+              Text(_formatDuration(duration)),
             ],
           ),
         ),

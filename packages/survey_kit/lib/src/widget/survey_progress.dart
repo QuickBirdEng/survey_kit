@@ -13,69 +13,58 @@ class SurveyProgress extends StatefulWidget {
 class _SurveyProgressState extends State<SurveyProgress> {
   @override
   Widget build(BuildContext context) {
-    final progressbarConfiguration = SurveyConfiguration.of(
-      context,
-    ).surveyProgressConfiguration;
-    final colorScheme = Theme.of(context).colorScheme;
-    return StreamBuilder<SurveyState>(
-      stream: SurveyStateProvider.of(context).stateStream,
-      builder: (context, snapshot) {
-        if (snapshot.data == null || snapshot.data is! PresentingSurveyState) {
-          return const SizedBox.shrink();
-        }
+    final survey = SurveyConfiguration.of(context);
+    final config = survey.surveyProgressConfiguration;
+    final state = SurveyStateProvider.of(context).state;
+    if (!config.showProgressbar ||
+        state is! PresentingSurveyState ||
+        state.currentStepIndex < 0 ||
+        state.currentStepIndex >= state.stepCount) {
+      return const SizedBox.shrink();
+    }
 
-        final state = snapshot.data! as PresentingSurveyState;
+    final colors = Theme.of(context).colorScheme;
+    final current = state.currentStepIndex + 1;
+    final fraction = current / state.stepCount;
+    final label = survey.localizations?['progress']
+        ?.replaceAll('{current}', current.toString())
+        .replaceAll('{total}', state.stepCount.toString());
 
-        return Padding(
-          padding: progressbarConfiguration.padding,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              if (progressbarConfiguration.showLabel &&
-                  progressbarConfiguration.label != null)
-                progressbarConfiguration.label!(
-                  state.currentStepIndex.toString(),
-                  state.stepCount.toString(),
-                )
-              else
-                const SizedBox.shrink(),
-              ClipRRect(
-                borderRadius:
-                    progressbarConfiguration.borderRadius ??
-                    BorderRadius.circular(14.0),
-                child: Stack(
-                  children: [
-                    Container(
-                      width: MediaQuery.of(context).size.width,
-                      height: progressbarConfiguration.height,
-                      color:
-                          progressbarConfiguration.progressbarColor ??
-                          colorScheme.surfaceContainerHighest,
-                    ),
-                    LayoutBuilder(
-                      builder: (context, constraints) {
-                        return AnimatedContainer(
-                          duration: const Duration(milliseconds: 300),
-                          curve: Curves.linear,
-                          width:
-                              (state.currentStepIndex + 1) /
-                              state.stepCount *
-                              constraints.maxWidth,
-                          height: progressbarConfiguration.height,
-                          color:
-                              progressbarConfiguration.valueProgressbarColor ??
-                              colorScheme.primary,
-                        );
-                      },
-                    ),
-                  ],
+    return Padding(
+      padding: config.padding,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (config.showLabel && config.label != null)
+            config.label!(
+              state.currentStepIndex.toString(),
+              state.stepCount.toString(),
+            ),
+          Semantics(
+            container: true,
+            liveRegion: true,
+            child: SizedBox(
+              height: config.height,
+              child: TweenAnimationBuilder<double>(
+                duration: const Duration(milliseconds: 300),
+                tween: Tween(end: fraction),
+                builder: (context, value, child) => LinearProgressIndicator(
+                  value: value,
+                  semanticsLabel: label,
+                  semanticsValue: '${(fraction * 100).round()}%',
+                  borderRadius:
+                      config.borderRadius ?? BorderRadius.circular(14),
+                  backgroundColor:
+                      config.progressbarColor ?? colors.surfaceContainerHighest,
+                  color: config.valueProgressbarColor ?? colors.primary,
+                  trackGap: 0,
+                  stopIndicatorRadius: 0,
                 ),
               ),
-            ],
+            ),
           ),
-        );
-      },
+        ],
+      ),
     );
   }
 }

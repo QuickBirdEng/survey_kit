@@ -1,6 +1,7 @@
 import 'dart:js_interop';
 
 import 'package:flutter/material.dart';
+import 'package:survey_kit/survey_kit.dart' show SurveyConfiguration;
 import 'package:web/web.dart' as web;
 
 class WebVideoPlayer extends StatefulWidget {
@@ -27,7 +28,7 @@ class WebVideoPlayer extends StatefulWidget {
 
 class _WebVideoPlayerState extends State<WebVideoPlayer> {
   web.HTMLVideoElement? _video;
-  String? _appliedUrl;
+  Key _viewKey = UniqueKey();
   bool _isLoaded = false;
   bool _hasError = false;
 
@@ -39,6 +40,7 @@ class _WebVideoPlayerState extends State<WebVideoPlayer> {
 
   late final JSFunction _onError = ((web.Event _) {
     if (mounted) {
+      _release();
       setState(() => _hasError = true);
     }
   }).toJS;
@@ -46,30 +48,43 @@ class _WebVideoPlayerState extends State<WebVideoPlayer> {
   @override
   void didUpdateWidget(covariant WebVideoPlayer oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final video = _video;
-    if (video == null) {
-      return;
-    }
     if (oldWidget.src != widget.src || oldWidget.startAt != widget.startAt) {
-      _isLoaded = false;
-      _hasError = false;
+      _reset();
+    } else {
+      _video
+        ?..autoplay = widget.autoplay
+        ..loop = widget.loop
+        ..controls = widget.controls;
     }
-    _configure(video);
+  }
+
+  void _reset() {
+    _release();
+    _viewKey = UniqueKey();
+    _isLoaded = false;
+    _hasError = false;
+  }
+
+  void _release() {
+    _video
+      ?..removeEventListener('loadedmetadata', _onLoadedMetadata)
+      ..removeEventListener('error', _onError)
+      ..pause()
+      ..removeAttribute('src')
+      ..load();
+    _video = null;
   }
 
   @override
   void dispose() {
-    final video = _video;
-    if (video != null) {
-      video
-        ..removeEventListener('loadedmetadata', _onLoadedMetadata)
-        ..removeEventListener('error', _onError)
-        ..pause();
-    }
+    _release();
     super.dispose();
   }
 
-  void _onElementCreated(Object element) {
+  void _onElementCreated(Key key, Object element) {
+    if (!mounted || key != _viewKey) {
+      return;
+    }
     final video = element as web.HTMLVideoElement;
     _video = video;
     video
@@ -79,55 +94,45 @@ class _WebVideoPlayerState extends State<WebVideoPlayer> {
       ..playsInline = true
       ..style.border = 'none'
       ..style.height = '100%'
-      ..style.width = '100%';
-    _configure(video);
-  }
-
-  void _configure(web.HTMLVideoElement video) {
-    final url = '${widget.src}#t=${widget.startAt}';
-    if (_appliedUrl != url) {
-      _appliedUrl = url;
-      video.src = url;
-    }
-    video
+      ..style.width = '100%'
       ..autoplay = widget.autoplay
       ..loop = widget.loop
-      ..controls = widget.controls;
-  }
-
-  void _retry() {
-    final video = _video;
-    if (video == null) {
-      return;
-    }
-    setState(() {
-      _hasError = false;
-      _isLoaded = false;
-    });
-    video.load();
+      ..controls = widget.controls
+      ..src = '${widget.src}#t=${widget.startAt}';
   }
 
   @override
   Widget build(BuildContext context) {
+    final labels = context
+        .dependOnInheritedWidgetOfExactType<SurveyConfiguration>()
+        ?.localizations;
+    final viewKey = _viewKey;
     return AspectRatio(
       aspectRatio: widget.aspectRatio,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          HtmlElementView.fromTagName(
-            tagName: 'video',
-            onElementCreated: _onElementCreated,
-          ),
-          if (_hasError)
-            IconButton(
-              iconSize: 48,
-              icon: const Icon(Icons.refresh),
-              onPressed: _retry,
+      child: _hasError || widget.src.trim().isEmpty
+          ? Center(
+              child: IconButton(
+                tooltip: labels?['videoRetry'] ?? 'Retry video',
+                iconSize: 48,
+                icon: const Icon(Icons.refresh),
+                onPressed: () => setState(_reset),
+              ),
             )
-          else if (!_isLoaded)
-            const CircularProgressIndicator.adaptive(),
-        ],
-      ),
+          : Stack(
+              alignment: Alignment.center,
+              children: [
+                HtmlElementView.fromTagName(
+                  key: viewKey,
+                  tagName: 'video',
+                  onElementCreated: (element) =>
+                      _onElementCreated(viewKey, element),
+                ),
+                if (!_isLoaded)
+                  CircularProgressIndicator.adaptive(
+                    semanticsLabel: labels?['videoLoading'] ?? 'Loading video',
+                  ),
+              ],
+            ),
     );
   }
 }

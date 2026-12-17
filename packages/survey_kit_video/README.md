@@ -22,8 +22,8 @@ Add both packages to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  survey_kit: ^2.0.0-beta4
-  survey_kit_video: ^2.0.0-beta4
+  survey_kit: ^2.0.0-rc.1
+  survey_kit_video: ^2.0.0-rc.1
 ```
 
 ---

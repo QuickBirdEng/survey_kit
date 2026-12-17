@@ -1,25 +1,82 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:just_audio/just_audio.dart';
 import 'package:survey_kit/survey_kit.dart';
 import 'package:survey_kit_audio/survey_kit_audio.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  const channel = 'com.ryanheise.just_audio';
+  late List<Completer<void>> loads;
+  late List<String> disposed;
+  late List<String> ids;
+  final messenger =
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+
+  Future<void> sendEvent(
+    String id,
+    ProcessingState state, {
+    int? errorCode,
+  }) async {
+    await messenger.handlePlatformMessage(
+      '$channel.events.$id',
+      const StandardMethodCodec().encodeSuccessEnvelope({
+        'processingState': state.index,
+        'updateTime': 0,
+        'updatePosition': 0,
+        'bufferedPosition': 0,
+        'duration': const Duration(seconds: 30).inMicroseconds,
+        'errorCode': errorCode,
+      }),
+      null,
+    );
+  }
+
   setUp(() {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-          const MethodChannel('com.ryanheise.just_audio.methods'),
-          (call) async {
-            if (call.method == 'init') {
-              throw PlatformException(code: 'unavailable');
-            }
-            return <String, dynamic>{};
-          },
-        );
+    loads = [];
+    disposed = [];
+    ids = [];
+    messenger.setMockMethodCallHandler(
+      const MethodChannel('$channel.methods'),
+      (call) async {
+        final args = call.arguments as Map<Object?, Object?>;
+        if (call.method == 'init') {
+          final id = args['id']! as String;
+          ids.add(id);
+          for (final stream in ['events', 'data']) {
+            messenger.setMockMethodCallHandler(
+              MethodChannel('$channel.$stream.$id'),
+              (_) async => null,
+            );
+          }
+          messenger.setMockMethodCallHandler(
+            MethodChannel('$channel.methods.$id'),
+            (method) async {
+              if (method.method == 'load') {
+                final load = Completer<void>();
+                loads.add(load);
+                await load.future;
+                await sendEvent(id, ProcessingState.ready);
+              } else if (method.method == 'seek') {
+                throw PlatformException(
+                  code: 'SeekError',
+                  message: 'Unavailable',
+                );
+              }
+              return <String, Object?>{};
+            },
+          );
+        } else if (call.method == 'disposePlayer') {
+          disposed.add(args['id']! as String);
+        }
+        return <String, Object?>{};
+      },
+    );
   });
 
   const content = AudioContent(
@@ -79,37 +136,108 @@ void main() {
       find.text('https://example.com/transcript', findRichText: true),
       findsOneWidget,
     );
+    await _pumpUntil(tester, () => loads.isNotEmpty);
+    await tester.pumpWidget(const SizedBox.shrink());
+    loads.single.complete();
+    await _pumpUntil(tester, () => disposed.isNotEmpty);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('shows a retry button when the audio fails to load', (
+  Widget screen(String url) => MaterialApp(
+    home: Scaffold(
+      body: AudioWidget(audioContent: AudioContent(url: url)),
+    ),
+  );
+
+  testWidgets(
+    'a failed load releases the audio player and retry creates a new one',
+    (tester) async {
+      await tester.pumpWidget(screen(content.url));
+      await _pumpUntil(tester, () => loads.isNotEmpty);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      loads.single.completeError(
+        PlatformException(code: '404', message: 'Unavailable'),
+      );
+      await _pumpUntil(tester, () => disposed.isNotEmpty);
+      expect(find.byType(Slider), findsNothing);
+      expect(tester.takeException(), isA<PlayerException>());
+      expect(disposed.single, ids.first);
+      await tester.tap(find.byTooltip('Retry audio'));
+      await tester.pump();
+      await _pumpUntil(tester, () => loads.length == 2);
+      expect(ids.toSet(), hasLength(2));
+      loads.last.complete();
+      await _pumpUntil(
+        tester,
+        () => find.byTooltip('Play audio').evaluate().isNotEmpty,
+      );
+      expect(find.byType(Slider), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await _pumpUntil(tester, () => disposed.length == 2);
+      expect(disposed, ids);
+    },
+  );
+
+  testWidgets('source changes and disposal ignore late audio failures', (
     tester,
   ) async {
-    final reportedErrors = captureReportedErrors();
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(body: AudioWidget(audioContent: content)),
-      ),
-    );
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 200)),
+    await tester.pumpWidget(screen(content.url));
+    await _pumpUntil(tester, () => loads.isNotEmpty);
+    await tester.pumpWidget(screen('https://example.com/new.mp3'));
+    await _pumpUntil(tester, () => loads.length == 2);
+    loads.first.completeError(
+      PlatformException(code: '404', message: 'Old source'),
     );
     await tester.pump();
-
-    expect(find.byIcon(Icons.refresh), findsOneWidget);
-    expect(find.byType(Slider), findsNothing);
-    expect(reportedErrors, isNotEmpty);
-    expect(
-      reportedErrors.map((details) => details.library),
-      everyElement('survey_kit_audio'),
+    expect(find.byTooltip('Retry audio'), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    loads.last.completeError(
+      PlatformException(code: '404', message: 'Late failure'),
     );
+    await _pumpUntil(tester, () => disposed.length == 2);
+    expect(disposed.toSet(), hasLength(2));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a failed seek releases the player and offers retry', (
+    tester,
+  ) async {
+    await tester.pumpWidget(screen(content.url));
+    await _pumpUntil(tester, () => loads.isNotEmpty);
+    loads.single.complete();
+    await _pumpUntil(
+      tester,
+      () => find.byTooltip('Play audio').evaluate().isNotEmpty,
+    );
+    await tester.tap(find.byType(Slider));
+    await _pumpUntil(tester, () => disposed.isNotEmpty);
+    expect(find.byTooltip('Retry audio'), findsOneWidget);
+    expect(tester.takeException(), isA<PlatformException>());
+  });
+
+  testWidgets('audio stream errors offer retry after initialization', (
+    tester,
+  ) async {
+    await tester.pumpWidget(screen(content.url));
+    await _pumpUntil(tester, () => loads.isNotEmpty);
+    loads.single.complete();
+    await _pumpUntil(
+      tester,
+      () => find.byTooltip('Play audio').evaluate().isNotEmpty,
+    );
+    await sendEvent(ids.single, ProcessingState.idle, errorCode: 1);
+    await _pumpUntil(tester, () => disposed.isNotEmpty);
+    expect(find.byTooltip('Retry audio'), findsOneWidget);
+    expect(tester.takeException(), isA<PlayerException>());
   });
 }
 
-List<FlutterErrorDetails> captureReportedErrors() {
-  final errors = <FlutterErrorDetails>[];
-  final previous = FlutterError.onError;
-  FlutterError.onError = errors.add;
-  addTearDown(() => FlutterError.onError = previous);
-  return errors;
+Future<void> _pumpUntil(WidgetTester tester, bool Function() ready) async {
+  for (var i = 0; i < 10 && !ready(); i++) {
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pump();
+  }
+  await tester.pump();
+  expect(ready(), isTrue);
 }

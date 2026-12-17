@@ -10,7 +10,7 @@ void main() {
     StepResult<void>(
       id: 'example1_intro',
       step: sampleStep,
-      startTime: DateTime.utc(2022, 8, 12, 16, 4),
+      startTime: DateTime.utc(2022, 8, 12, 16, 4, 1, 123, 456),
       endTime: DateTime.utc(2022, 8, 12, 16, 5),
       result: null,
     ),
@@ -25,7 +25,7 @@ void main() {
   ];
   final tSurveyResult = SurveyResult(
     id: 'example1',
-    startTime: DateTime.utc(2022, 8, 12, 16, 4),
+    startTime: DateTime.utc(2022, 8, 12, 16, 4, 1, 123, 456),
     endTime: DateTime.utc(2022, 8, 12, 16, 14),
     finishReason: FinishReason.completed,
     results: [
@@ -47,6 +47,20 @@ void main() {
   );
 
   group('serialisation', () {
+    test('local timestamps keep their instant when converted to UTC', () {
+      final time = DateTime(2026, 3, 10, 11, 12, 13, 14, 15);
+      final result = SurveyResult(
+        id: 'local',
+        startTime: time,
+        endTime: time,
+        finishReason: FinishReason.completed,
+        results: const [],
+      );
+      final restored = SurveyResult.fromJson(result.toJson());
+      expect(restored.startTime, time.toUtc());
+      expect(restored.endTime, time.toUtc());
+    });
+
     test('round-trips through jsonEncode and jsonDecode', () {
       final encoded = jsonEncode(tSurveyResult.toJson());
       final decoded = SurveyResult.fromJson(

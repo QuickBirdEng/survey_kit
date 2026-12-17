@@ -4,7 +4,7 @@ import 'package:survey_kit/src/model/answer/answer_format.dart';
 part 'text_answer_format.g.dart';
 
 /// Answer format for free-text entry. The JSON type identifier is `'text'`.
-@JsonSerializable()
+@JsonSerializable(createFactory: false)
 class TextAnswerFormat extends AnswerFormat {
   static const String type = 'text';
 
@@ -18,7 +18,6 @@ class TextAnswerFormat extends AnswerFormat {
   /// to allow any type of an answer including an empty one;
   /// set it explicitly to null.
   ///
-  @JsonKey(defaultValue: defaultValidationRegEx)
   final String? validationRegEx;
 
   /// The default [validationRegEx], which rejects empty or whitespace-only
@@ -37,7 +36,15 @@ class TextAnswerFormat extends AnswerFormat {
   }) : super(answerType: answerType ?? TextAnswerFormat.type);
 
   factory TextAnswerFormat.fromJson(Map<String, dynamic> json) =>
-      _$TextAnswerFormatFromJson(json);
+      TextAnswerFormat(
+        maxLines: (json['maxLines'] as num?)?.toInt(),
+        hint: json['hint'] as String? ?? '',
+        question: json['question'] as String?,
+        validationRegEx: json.containsKey('validationRegEx')
+            ? json['validationRegEx'] as String?
+            : defaultValidationRegEx,
+      );
+
   @override
   Map<String, dynamic> toJson() => _$TextAnswerFormatToJson(this);
 }

@@ -89,6 +89,14 @@ void main() {
       expect(regex.hasMatch('   '), isFalse);
     });
 
+    test('an explicitly disabled text validator survives JSON', () {
+      const format = TextAnswerFormat(validationRegEx: null);
+      final decoded =
+          AnswerFormat.fromJson(_jsonRoundTrip(format.toJson()))
+              as TextAnswerFormat;
+      expect(decoded.validationRegEx, isNull);
+    });
+
     test('text validation default is applied when decoding json', () {
       final decoded =
           AnswerFormat.fromJson(const {'type': 'text'}) as TextAnswerFormat;

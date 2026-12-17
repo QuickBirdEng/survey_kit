@@ -42,7 +42,6 @@ class _TimeOfDayJsonConverter
   }
 
   @override
-  @override
   Map<String, dynamic> toJson(TimeOfDay? timeOfDay) => <String, dynamic>{
     'hour': timeOfDay?.hour,
     'minute': timeOfDay?.minute,

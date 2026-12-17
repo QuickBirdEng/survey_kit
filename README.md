@@ -1,5 +1,5 @@
 <p align="center">
-<img src="https://github.com/QuickBirdEng/survey_kit/raw/main/packages/survey_kit/example/assets/surveykit_logo.png" width="500">
+<img src="https://github.com/QuickBirdEng/survey_kit/raw/develop/packages/survey_kit/example/assets/surveykit_logo.png" width="500">
 </p>
 
 # SurveyKit: Create beautiful surveys with Flutter (inspired by [iOS ResearchKit Surveys](https://researchkit.org/docs/docs/Survey/CreatingSurveys.html))
@@ -13,7 +13,7 @@ We aim to keep the functionality close to [iOS ResearchKit Surveys](https://rese
 # Examples
 ###### Flow
 <p align="center">
-<img src="https://github.com/QuickBirdEng/survey_kit/raw/main/packages/survey_kit/example/assets/survey-kit-demo.gif" width="350">
+<img src="https://github.com/QuickBirdEng/survey_kit/raw/develop/packages/survey_kit/example/assets/survey-kit-demo.gif" width="350">
 </p>
 
 
@@ -47,19 +47,21 @@ We aim to keep the functionality close to [iOS ResearchKit Surveys](https://rese
 
 # 🏃 Setup
 
+This page describes the 2.0 release candidate on `develop`. Check [pub.dev](https://pub.dev/packages/survey_kit/versions) for published versions. For changes since 1.x and the 2.0 betas, see the [migration guide](https://github.com/QuickBirdEng/survey_kit/blob/develop/MIGRATION.md).
+
 ## 1. Add the dependency
 `pubspec.yaml`
 ```yaml
 dependencies:
-  survey_kit: ^2.0.0-beta4
+  survey_kit: ^2.0.0-rc.1
 ```
 
 Add media packages only when you need them:
 ```yaml
 dependencies:
-  survey_kit_audio: ^2.0.0-beta4
-  survey_kit_video: ^2.0.0-beta4
-  survey_kit_lottie: ^2.0.0-beta4
+  survey_kit_audio: ^2.0.0-rc.1
+  survey_kit_video: ^2.0.0-rc.1
+  survey_kit_lottie: ^2.0.0-rc.1
 ```
 
 ## 2. Install it
@@ -151,11 +153,17 @@ final task = SurveyFlow(
       ),
       buttonText: 'Continue',
     ),
-    Step(id: 'yes-step', content: const [TextContent(text: 'Please list your medication.')], buttonText: 'Next'),
-    Step(id: 'no-step', content: const [TextContent(text: 'Great, no medication needed.')], buttonText: 'Next'),
+    Step(
+      id: 'yes-step',
+      content: const [TextContent(text: 'Please list your medication.')],
+      answerFormat: const TextAnswerFormat(),
+      buttonText: 'Next',
+    ),
+    Step(id: 'no-step', content: const [TextContent(text: 'You selected No.')], buttonText: 'Next'),
     Step(id: 'done', content: const [TextContent(text: 'Done!')], buttonText: 'Submit survey'),
   ],
   navigationRules: {
+    'yes-step': DirectNavigationRule('done'),
     'medication': ConditionalNavigationRule(
       resultToStepIdentifierMapper: (_, input) {
         final choice = input?.result as TextChoice?;
@@ -182,11 +190,18 @@ SurveyKit(
 );
 ```
 
+The default Cancel button reports `FinishReason.discarded`. When `onResult` fires, close the survey route or replace the survey with your own results view. A deferred navigation callback can continue its original step only once.
+
 ## Style
 Styling is done through Flutter's standard theming. SurveyKit adapts to your `ThemeData` automatically.
 
 ## Localization
-Add `flutter_localizations` to your dependencies:
+
+The progress indicator announces a percentage. To include a step count, pass `localizations: const {'progress': 'Step {current} of {total}'}` to `SurveyKit`. This announcement starts at 1. The existing progress label builder still uses a zero-based index.
+
+The media plugins also accept `audioLoading`, `audioRetry`, `audioPlay`, `audioPause`, `videoLoading` and `videoRetry` in the same `localizations` map.
+
+Add `flutter_localizations` to your dependencies.
 
 ```yaml
 dependencies:
@@ -278,7 +293,7 @@ This Flutter library is created with 💙 by [QuickBird Studios](https://quickbi
 # ❤️ Contributing
 Open an issue if you need help, if you found a bug, or if you want to discuss a feature request.
 
-Open a PR if you want to make changes to SurveyKit.
+Target 2.x pull requests at `develop` during the migration. See the [contribution guide](https://github.com/QuickBirdEng/survey_kit/blob/develop/CONTRIBUTING.md) for workspace checks.
 
 # 📃 License
 SurveyKit is released under an MIT license. See [License](LICENSE) for more information.

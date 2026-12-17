@@ -200,6 +200,7 @@ class _OptionsViewBuilder extends StatelessWidget {
           itemCount: options.length,
           itemBuilder: (BuildContext context, int index) {
             final option = options.elementAt(index);
+            final selected = selectedChoices.contains(option);
             return InkWell(
               onTap: () {
                 onSelected(option);
@@ -212,20 +213,24 @@ class _OptionsViewBuilder extends StatelessWidget {
                     SchedulerBinding.instance.addPostFrameCallback((
                       Duration timeStamp,
                     ) {
-                      Scrollable.ensureVisible(context, alignment: 0.5);
+                      if (context.mounted) {
+                        Scrollable.ensureVisible(context, alignment: 0.5);
+                      }
                     });
                   }
-                  return Container(
-                    color: highlight ? Theme.of(context).focusColor : null,
-                    padding: const EdgeInsets.all(16.0),
-                    margin: const EdgeInsets.only(right: 16),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(option.text),
-                        if (selectedChoices.contains(option))
-                          const Icon(Icons.done),
-                      ],
+                  return Semantics(
+                    checked: selected,
+                    child: Container(
+                      color: highlight ? Theme.of(context).focusColor : null,
+                      padding: const EdgeInsets.all(16.0),
+                      margin: const EdgeInsetsDirectional.only(end: 16),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(child: Text(option.text)),
+                          if (selected) const Icon(Icons.done),
+                        ],
+                      ),
                     ),
                   );
                 },

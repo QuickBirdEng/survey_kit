@@ -38,6 +38,7 @@ class SelectionListTile extends StatelessWidget {
             ),
           ),
           child: ListTile(
+            internalAddSemanticForOnTap: false,
             selected: isSelected,
             selectedColor: colorScheme.primary,
             shape: RoundedRectangleBorder(

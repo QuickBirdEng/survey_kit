@@ -34,6 +34,10 @@ jobs:
       - name: Run Tests
         run: dart run melos exec --dir-exists="test" -- flutter test --coverage
 
+      - name: Test web video in Chrome
+        working-directory: packages/survey_kit_video
+        run: flutter test --no-pub --platform chrome test/browser/web_video_checks.dart
+
       - name: Upload Coverage
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
