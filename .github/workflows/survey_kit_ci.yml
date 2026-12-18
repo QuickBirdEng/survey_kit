@@ -52,7 +52,7 @@ jobs:
       - name: Analyze
         run: dart run melos exec -- flutter analyze .
 
-      - name: Run Tests
+      - name: Run tests including survey definition compatibility
         run: dart run melos exec --dir-exists="test" -- flutter test --coverage
 
       - name: Test web video in Chrome

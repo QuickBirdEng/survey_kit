@@ -1,0 +1,44 @@
+{
+  "id": "delivery",
+  "type": "navigable",
+  "steps": [
+    {
+      "id": "channel",
+      "content": [{ "type": "text", "text": "How should we contact you?" }],
+      "answerFormat": {
+        "type": "single",
+        "textChoices": [
+          { "id": "letter", "text": "By post", "value": "post" },
+          { "id": "mail", "text": "By email", "value": "email" }
+        ],
+        "defaultSelection": { "id": "mail", "text": "By email", "value": "email" }
+      }
+    },
+    {
+      "id": "address",
+      "content": [{ "type": "text", "text": "Postal address" }],
+      "answerFormat": { "type": "text" }
+    },
+    {
+      "id": "email",
+      "content": [{ "type": "text", "text": "Email address" }],
+      "answerFormat": { "type": "text" }
+    },
+    {
+      "id": "done",
+      "content": [{ "type": "text", "text": "Thanks" }]
+    }
+  ],
+  "rules": [
+    {
+      "type": "conditional",
+      "triggerStepIdentifier": { "id": "channel" },
+      "values": { "email": "email", "post": "address" }
+    },
+    {
+      "type": "direct",
+      "triggerStepIdentifier": { "id": "address" },
+      "destinationStepIdentifier": "done"
+    }
+  ]
+}

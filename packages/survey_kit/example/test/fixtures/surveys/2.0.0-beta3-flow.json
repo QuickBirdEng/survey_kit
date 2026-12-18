@@ -1,0 +1,23 @@
+{
+  "id": "rating",
+  "type": "flow",
+  "steps": [
+    {
+      "id": "score",
+      "content": [{ "type": "text", "text": "Rate your visit" }],
+      "answerFormat": { "type": "integer", "min": 0, "max": 5, "defaultValue": 3 }
+    },
+    {
+      "id": "details",
+      "content": [{ "type": "text", "text": "What could we improve?" }],
+      "answerFormat": { "type": "text", "maxLines": 4 }
+    },
+    {
+      "id": "thanks",
+      "content": [{ "type": "text", "text": "Thank you" }]
+    }
+  ],
+  "navigationRules": {
+    "score": { "type": "conditional", "values": { "0": "__finish__", "5": "thanks" } }
+  }
+}
