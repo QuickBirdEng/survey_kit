@@ -5,6 +5,9 @@ on:
     branches: [ main, develop ]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   minimum-flutter:
     runs-on: ubuntu-latest
