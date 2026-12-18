@@ -1,0 +1,27 @@
+{
+  "id": "weekly-check-in",
+  "type": "ordered",
+  "initalStep": {
+    "id": "welcome",
+    "content": [{ "type": "text", "text": "Welcome back" }],
+    "buttonText": "Start"
+  },
+  "steps": [
+    {
+      "id": "follow-up",
+      "content": [{ "type": "text", "text": "Would you like a follow-up?" }],
+      "answerFormat": {
+        "type": "bool",
+        "positiveAnswer": "Yes",
+        "negativeAnswer": "No",
+        "result": "negative"
+      }
+    },
+    {
+      "id": "notes",
+      "content": [{ "type": "text", "text": "Any notes?" }],
+      "isMandatory": false,
+      "answerFormat": { "type": "text", "hint": "Optional notes" }
+    }
+  ]
+}
