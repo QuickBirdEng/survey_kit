@@ -311,7 +311,7 @@ This Flutter library is created with 💙 by [QuickBird Studios](https://quickbi
 # ❤️ Contributing
 Open an issue if you need help, if you found a bug, or if you want to discuss a feature request.
 
-Target 2.x pull requests at `develop`. See the [contribution guide](https://github.com/QuickBirdEng/survey_kit/blob/main/CONTRIBUTING.md) for workspace checks.
+Target pull requests at `main`. See the [contribution guide](https://github.com/QuickBirdEng/survey_kit/blob/main/CONTRIBUTING.md) for workspace checks.
 
 # 📃 License
 SurveyKit is released under an MIT license. See [License](LICENSE) for more information.

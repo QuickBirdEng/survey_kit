@@ -2,7 +2,7 @@
 
 ## Release branches
 
-Use `develop` for ongoing 2.x changes. Keep the transition to `main` separate from publishing. The release workflow runs on a matching version tag.
+Target `main` with 2.x changes. Publishing is a separate step: the release workflow runs on a matching version tag.
 
 The root is a Dart workspace. To use SurveyKit from Git, select the core at `packages/survey_kit` and each plugin at its own path. The [migration guide](MIGRATION.md) includes a pinned 0.3.3 checkout, a 2.x Git example and checks for existing answers, completion and cancellation.
 
