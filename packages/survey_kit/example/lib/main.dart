@@ -107,10 +107,7 @@ class MyApp extends StatelessWidget {
           bodyLarge: TextStyle(fontSize: 18, color: Color(0xFF4A4A5A)),
         ),
       ),
-      localizationsDelegates: const [
-        SurveyKitLocalizations.delegate,
-        ...GlobalMaterialLocalizations.delegates,
-      ],
+      localizationsDelegates: SurveyKitLocalizations.localizationsDelegates,
       supportedLocales: SurveyKitLocalizations.supportedLocales,
       home: const HomePage(),
     );

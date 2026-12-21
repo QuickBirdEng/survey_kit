@@ -227,22 +227,19 @@ The progress indicator announces a percentage. To include a step count, pass `lo
 
 The media plugins also accept `audioLoading`, `audioRetry`, `audioPlay`, `audioPause`, `videoLoading` and `videoRetry` in the same `localizations` map.
 
-SurveyKit uses [`material_ui`](https://pub.dev/packages/material_ui). Build your app with its `MaterialApp`, and add `SurveyKitLocalizations.delegate` together with `material_ui`'s delegates:
+SurveyKit uses [`material_ui`](https://pub.dev/packages/material_ui). Build your app with its `MaterialApp` and pass `SurveyKitLocalizations.localizationsDelegates`, which includes `material_ui`'s Material, Cupertino and Widgets delegates:
 
 ```dart
 import 'package:material_ui/material_ui.dart' hide Step;
 import 'package:survey_kit/survey_kit.dart';
 
 MaterialApp(
-  localizationsDelegates: const [
-    SurveyKitLocalizations.delegate,
-    ...GlobalMaterialLocalizations.delegates,
-  ],
+  localizationsDelegates: SurveyKitLocalizations.localizationsDelegates,
   supportedLocales: SurveyKitLocalizations.supportedLocales,
 )
 ```
 
-Do not pass `SurveyKitLocalizations.localizationsDelegates`. It still contains the `flutter_localizations` Material delegates.
+To add your own delegates, list `SurveyKitLocalizations.delegate` and `...GlobalMaterialLocalizations.delegates` from `material_ui` next to them.
 
 # 🔌 Plugin packages
 

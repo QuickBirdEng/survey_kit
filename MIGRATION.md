@@ -306,15 +306,13 @@ Ensure your app includes SurveyKit and Flutter localization delegates:
 
 ```dart
 MaterialApp(
-  localizationsDelegates: const [
-    SurveyKitLocalizations.delegate,
-    ...GlobalMaterialLocalizations.delegates,
-  ],
+  localizationsDelegates: SurveyKitLocalizations.localizationsDelegates,
   supportedLocales: SurveyKitLocalizations.supportedLocales,
 )
 ```
 
-`MaterialApp` and `GlobalMaterialLocalizations` come from `package:material_ui`.
+`MaterialApp` comes from `package:material_ui`. The list includes `material_ui`'s
+`GlobalMaterialLocalizations.delegates`.
 See [section 19](#19-moving-to-material_ui).
 
 ## 8) Prefer `SurveyFlow` over `OrderedTask` / `NavigableTask`
@@ -658,9 +656,10 @@ when it builds, and it ignores the app's `ThemeData`. Migrate the app first:
    rewrites the imports.
 2. Replace any `material_ui: any` the fix added with a real constraint, such as
    `^1.14.0`.
-3. Use `...GlobalMaterialLocalizations.delegates` from `material_ui`, as in
-   [section 7](#7-localization-setup). Remove the `flutter_localizations` Material,
-   Cupertino and Widgets delegates.
+3. Use `SurveyKitLocalizations.localizationsDelegates`, as in
+   [section 7](#7-localization-setup), or `...GlobalMaterialLocalizations.delegates`
+   from `material_ui`. Remove the `flutter_localizations` Material, Cupertino and
+   Widgets delegates.
 4. Construct `TimeOfDay` (for `TimeAnswerFormat.defaultValue`) and read
    `TimeResult.timeOfDay` with the `material_ui` type.
    `textFieldInputDecoration` returns a `material_ui` `InputDecoration`.

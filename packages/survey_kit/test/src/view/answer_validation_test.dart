@@ -20,10 +20,7 @@ Future<List<SurveyResult>> _show(
     MaterialApp(
       locale: locale,
       supportedLocales: SurveyKitLocalizations.supportedLocales,
-      localizationsDelegates: const [
-        SurveyKitLocalizations.delegate,
-        ...GlobalMaterialLocalizations.delegates,
-      ],
+      localizationsDelegates: SurveyKitLocalizations.localizationsDelegates,
       home: SurveyKit(
         task: SurveyFlow(
           id: 'validation',

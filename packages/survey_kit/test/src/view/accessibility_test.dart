@@ -16,10 +16,7 @@ Future<void> _showSurvey(
   await tester.pumpWidget(
     MaterialApp(
       locale: locale,
-      localizationsDelegates: const [
-        SurveyKitLocalizations.delegate,
-        ...GlobalMaterialLocalizations.delegates,
-      ],
+      localizationsDelegates: SurveyKitLocalizations.localizationsDelegates,
       supportedLocales: SurveyKitLocalizations.supportedLocales,
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context)
