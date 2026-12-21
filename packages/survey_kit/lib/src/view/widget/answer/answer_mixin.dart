@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:survey_kit/src/view/widget/question_answer.dart';
 
 /// A [State] mixin for answer view widgets. Connects the answer view to the

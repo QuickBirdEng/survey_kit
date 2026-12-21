@@ -17,22 +17,18 @@ void main() {
   const beta = {'text': 'Beta'};
 
   test('idless defaults use a unique value or label from the options', () {
-    final single =
-        AnswerFormat.fromJson({
-              'type': 'single',
-              'textChoices': [alpha, beta],
-              'defaultSelection': {'text': 'Old label', 'value': 'a'},
-            })
-            as SingleChoiceAnswerFormat;
-    final multi =
-        AnswerFormat.fromJson({
-              'type': 'multi',
-              'textChoices': [alpha, beta],
-              'defaultSelection': beta,
-              'otherField': true,
-              'question': 'Q',
-            })
-            as MultipleChoiceAnswerFormat;
+    final single = AnswerFormat.fromJson({
+      'type': 'single',
+      'textChoices': [alpha, beta],
+      'defaultSelection': {'text': 'Old label', 'value': 'a'},
+    }) as SingleChoiceAnswerFormat;
+    final multi = AnswerFormat.fromJson({
+      'type': 'multi',
+      'textChoices': [alpha, beta],
+      'defaultSelection': beta,
+      'otherField': true,
+      'question': 'Q',
+    }) as MultipleChoiceAnswerFormat;
     expect(single.defaultSelection, same(single.choices.first));
     expect(multi.defaultSelection, same(multi.choices.last));
     expect(multi.otherField, isTrue);
@@ -40,16 +36,14 @@ void main() {
   });
 
   test('explicit IDs disambiguate labels and take precedence over values', () {
-    final format =
-        AnswerFormat.fromJson({
-              'type': 'single',
-              'textChoices': [
-                {...alpha, 'id': 'first'},
-                {...alpha, 'id': 'second'},
-              ],
-              'defaultSelection': {'text': 'Old', 'id': 'second'},
-            })
-            as SingleChoiceAnswerFormat;
+    final format = AnswerFormat.fromJson({
+      'type': 'single',
+      'textChoices': [
+        {...alpha, 'id': 'first'},
+        {...alpha, 'id': 'second'},
+      ],
+      'defaultSelection': {'text': 'Old', 'id': 'second'},
+    }) as SingleChoiceAnswerFormat;
     expect(format.defaultSelection, same(format.choices.last));
   });
 
@@ -108,9 +102,9 @@ void main() {
     NavigationTarget resolve(
       Map<String, String> values, [
       StepResult? answer,
-    ]) => ConditionalNavigationRule.fromJson({
-      'values': values,
-    }).resolve(const [], answer ?? selection);
+    ]) =>
+        ConditionalNavigationRule.fromJson({'values': values})
+            .resolve(const [], answer ?? selection);
 
     test('an exact combination in declaration order wins', () {
       expect(

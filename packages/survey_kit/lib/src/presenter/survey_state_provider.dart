@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:collection/collection.dart';
-import 'package:flutter/material.dart' hide Step;
+import 'package:material_ui/material_ui.dart' hide Step;
 import 'package:survey_kit/survey_kit.dart';
 
 /// A [StatefulWidget] that manages the mutable state for the survey.
@@ -347,7 +347,7 @@ class SurveyStateProvider extends InheritedWidget {
     required this.state,
     required this.results,
     required this.startDate,
-    required StreamController<SurveyState> surveyStateStream,
+    required this._surveyStateStream,
     required this.taskNavigator,
     required this.onResult,
     required this.navigatorKey,
@@ -356,7 +356,7 @@ class SurveyStateProvider extends InheritedWidget {
     required this.getStepResultById,
     required super.child,
     this.stepShell,
-  }) : _surveyStateStream = surveyStateStream;
+  });
 
   /// The current state of the survey.
   final SurveyState state;

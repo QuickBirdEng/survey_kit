@@ -1,3 +1,7 @@
+# Unreleased
+
+- **BREAKING**: Build on `material_ui`. Require Dart 3.13 and Flutter 3.47.
+
 # 2.0.0-rc.2
 
 - Pause playback when the survey leaves the step, including during initialization. Update the core requirement.

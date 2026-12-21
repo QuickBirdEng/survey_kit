@@ -1,3 +1,8 @@
+# Unreleased
+
+- **BREAKING**: Build on `material_ui` and `cupertino_ui`. Apps must use `material_ui`'s `MaterialApp` and `GlobalMaterialLocalizations.delegates`. `TimeOfDay` and `InputDecoration` in the public API are now the `material_ui` types. Require Dart 3.13 and Flutter 3.47.
+- Style markdown content from the `material_ui` theme and select it with `SelectionArea`. Selection can now span paragraphs.
+
 # 2.0.0-rc.2
 
 - Reset state when switching surveys. Ignore stale navigation and keep blocked Back actions in sync.

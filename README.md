@@ -219,7 +219,7 @@ SurveyKit(
 The default Cancel button reports `FinishReason.discarded`. When `onResult` fires, close the survey route or replace the survey with your own results view. A deferred navigation callback can continue its original step only once.
 
 ## Style
-Styling is done through Flutter's standard theming. SurveyKit adapts to your `ThemeData` automatically.
+Styling is done through Flutter's standard theming. SurveyKit adapts to your `material_ui` `ThemeData` automatically.
 
 ## Localization
 
@@ -227,30 +227,22 @@ The progress indicator announces a percentage. To include a step count, pass `lo
 
 The media plugins also accept `audioLoading`, `audioRetry`, `audioPlay`, `audioPause`, `videoLoading` and `videoRetry` in the same `localizations` map.
 
-Add `flutter_localizations` to your dependencies.
-
-```yaml
-dependencies:
-  flutter_localizations:
-    sdk: flutter
-```
-
-Then add `SurveyKitLocalizations.delegate` to your app's localization delegates:
+SurveyKit uses [`material_ui`](https://pub.dev/packages/material_ui). Build your app with its `MaterialApp`, and add `SurveyKitLocalizations.delegate` together with `material_ui`'s delegates:
 
 ```dart
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart' hide Step;
 import 'package:survey_kit/survey_kit.dart';
 
 MaterialApp(
   localizationsDelegates: const [
     SurveyKitLocalizations.delegate,
-    GlobalMaterialLocalizations.delegate,
-    GlobalWidgetsLocalizations.delegate,
-    GlobalCupertinoLocalizations.delegate,
+    ...GlobalMaterialLocalizations.delegates,
   ],
   supportedLocales: SurveyKitLocalizations.supportedLocales,
 )
 ```
+
+Do not pass `SurveyKitLocalizations.localizationsDelegates`. It still contains the `flutter_localizations` Material delegates.
 
 # 🔌 Plugin packages
 

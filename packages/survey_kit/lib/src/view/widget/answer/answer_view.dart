@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart' hide Step;
+import 'package:material_ui/material_ui.dart' hide Step;
 import 'package:survey_kit/src/view/step_view.dart';
 import 'package:survey_kit/src/view/widget/answer/answer_validation_messages.dart';
 import 'package:survey_kit/survey_kit.dart';
@@ -159,9 +159,8 @@ class _AnswerViewState extends State<AnswerView> {
 
   String? _validationError(BuildContext context) {
     if (!_fieldIsValid && _showFieldError) {
-      return AnswerValidationMessages.of(
-        context,
-      ).invalid(widget.answer, _stepResult?.result);
+      return AnswerValidationMessages.of(context)
+          .invalid(widget.answer, _stepResult?.result);
     }
     if (_failed) {
       return AnswerValidationMessages.of(context).failed;

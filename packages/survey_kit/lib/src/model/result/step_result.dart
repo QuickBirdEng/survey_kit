@@ -47,8 +47,8 @@ class StepResult<T> {
     required this.endTime,
     required this.step,
     required this.valueIdentifier,
-    required String? unknownResultType,
-  }) : _unknownResultType = unknownResultType;
+    required this._unknownResultType,
+  });
 
   /// Creates a [StepResult] that wraps another result as its value.
   /// Used when aggregating nested results.

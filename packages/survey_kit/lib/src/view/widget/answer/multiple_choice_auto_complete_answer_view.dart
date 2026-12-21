@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart' hide Step;
 import 'package:flutter/scheduler.dart';
+import 'package:material_ui/material_ui.dart' hide Step;
 import 'package:survey_kit/gen/survey_kit_localizations.dart';
 import 'package:survey_kit/src/model/answer/multiple_choice_auto_complete_answer_format.dart';
 import 'package:survey_kit/src/model/answer/text_choice.dart';

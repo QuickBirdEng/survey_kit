@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart' hide Step;
+import 'package:material_ui/material_ui.dart' hide Step;
 import 'package:survey_kit/survey_kit.dart';
 import 'package:survey_kit_audio/survey_kit_audio.dart';
 import 'package:survey_kit_lottie/survey_kit_lottie.dart';
@@ -23,8 +23,7 @@ final healthSurvey = SurveyFlow(
       content: const [
         TextContent(text: 'Welcome to the\nHealth Survey', fontSize: 32),
         TextContent(
-          text:
-              'Take a few minutes to complete our survey and help us understand your health profile.',
+          text: 'Take a few minutes to complete our survey and help us understand your health profile.',
           fontSize: 18,
         ),
       ],
@@ -115,8 +114,7 @@ final healthSurvey = SurveyFlow(
         TextContent(text: 'Video'),
         VideoContent(
           title: 'Bee',
-          url:
-              'https://flutter.github.io/assets-for-api-docs/assets/videos/bee.mp4',
+          url: 'https://flutter.github.io/assets-for-api-docs/assets/videos/bee.mp4',
         ),
       ],
       buttonText: 'Next',
@@ -127,8 +125,7 @@ final healthSurvey = SurveyFlow(
         AudioContent(
           title: 'Gong',
           subtitle: 'Sample audio',
-          url:
-              'https://github.com/QuickBirdEng/survey_kit/raw/main/packages/survey_kit/example/assets/gong.mp3',
+          url: 'https://github.com/QuickBirdEng/survey_kit/raw/main/packages/survey_kit/example/assets/gong.mp3',
         ),
       ],
       buttonText: 'Next',
@@ -159,8 +156,7 @@ final healthSurvey = SurveyFlow(
       content: const [
         TextContent(text: 'Thank You!', fontSize: 32),
         TextContent(
-          text:
-              'Your feedback is incredibly valuable to us. We will be in touch soon.',
+          text: 'Your feedback is incredibly valuable to us. We will be in touch soon.',
           fontSize: 18,
         ),
       ],

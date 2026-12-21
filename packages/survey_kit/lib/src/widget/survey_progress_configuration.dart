@@ -1,11 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:survey_kit/src/presenter/survey_state.dart';
 
-typedef SurveyProgressResolver =
-    ({int current, int total}) Function(
-      PresentingSurveyState state,
-      List<String> visitedStepIds,
-    );
+typedef SurveyProgressResolver = ({int current, int total}) Function(
+  PresentingSurveyState state,
+  List<String> visitedStepIds,
+);
 
 /// Configuration for the progress bar displayed in the survey app bar.
 /// Control visibility, color, size, and whether a textual label is shown.

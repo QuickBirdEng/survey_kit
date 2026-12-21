@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart' hide Step;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide Step;
 import 'package:survey_kit/survey_kit.dart';
 
 StepResult _result(String id, Object value) => StepResult<Object>(
@@ -284,9 +284,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     final surveyContext = tester.element(find.text('a'));
-    final subscription = SurveyStateProvider.of(
-      surveyContext,
-    ).stateStream.listen(states.add);
+    final subscription = SurveyStateProvider.of(surveyContext).stateStream
+        .listen(states.add);
     addTearDown(subscription.cancel);
 
     controller.next(stepResult: _result('a', 1));

@@ -1,5 +1,4 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:survey_kit/survey_kit.dart';
 import 'package:survey_kit_audio/survey_kit_audio.dart';
 import 'package:survey_kit_lottie/survey_kit_lottie.dart';
@@ -110,9 +109,7 @@ class MyApp extends StatelessWidget {
       ),
       localizationsDelegates: const [
         SurveyKitLocalizations.delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ],
       supportedLocales: SurveyKitLocalizations.supportedLocales,
       home: const HomePage(),
@@ -151,8 +148,7 @@ class HomePage extends StatelessWidget {
   }
 
   void _open(BuildContext context, Widget page) {
-    Navigator.of(
-      context,
-    ).push<void>(MaterialPageRoute<void>(builder: (_) => page));
+    Navigator.of(context)
+        .push<void>(MaterialPageRoute<void>(builder: (_) => page));
   }
 }

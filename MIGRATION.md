@@ -9,7 +9,8 @@ before resolving dependencies again.
 - **0.x users** should start with [the legacy migration](#moving-from-03x).
 - **1.x users** can start with the [migration checklist](#migration-checklist).
 - **2.x beta and RC users** can jump to [beta4](#16-further-changes-in-200-beta4)
-  and [the release candidate](#17-upgrading-from-beta4).
+  and [the release candidate](#17-upgrading-from-beta4), then
+  [move to `material_ui`](#19-moving-to-material_ui).
 
 ## Git dependencies
 
@@ -133,6 +134,7 @@ Test round trips with real skipped, completed and cancelled responses.
 15. Update `QuestionAnswer` usage in custom `stepShell` (if applicable).
 16. Coming from 2.0.0-beta3 or a pre-release `develop` build: apply the changes in section 16.
 17. For the release candidate, check the behavior changes in sections 17 and 18.
+18. Move your app to `package:material_ui` (section 19).
 
 ## 1) Dependencies
 
@@ -306,13 +308,14 @@ Ensure your app includes SurveyKit and Flutter localization delegates:
 MaterialApp(
   localizationsDelegates: const [
     SurveyKitLocalizations.delegate,
-    GlobalMaterialLocalizations.delegate,
-    GlobalWidgetsLocalizations.delegate,
-    GlobalCupertinoLocalizations.delegate,
+    ...GlobalMaterialLocalizations.delegates,
   ],
   supportedLocales: SurveyKitLocalizations.supportedLocales,
 )
 ```
+
+`MaterialApp` and `GlobalMaterialLocalizations` come from `package:material_ui`.
+See [section 19](#19-moving-to-material_ui).
 
 ## 8) Prefer `SurveyFlow` over `OrderedTask` / `NavigableTask`
 
@@ -624,7 +627,7 @@ defaults to `primary`.
 
 ## 17) Upgrading from beta4
 
-Update the core and any media plugins you use to `2.0.0-rc.2`. Existing constructor calls and SDK minimums remain supported.
+Update the core and any media plugins you use to `2.0.0-rc.2`. In rc.2, existing constructor calls and SDK minimums remain supported. Later releases require Flutter 3.47 (see [section 19](#19-moving-to-material_ui)).
 
 - Handle the result in `onResult` by closing the survey route or showing a completion view. Completed and cancelled surveys remove their question controls.
 - Call a controller's `proceed` callback once. SurveyKit ignores repeated calls and calls made after the step has changed or the widget has been disposed.
@@ -639,6 +642,28 @@ Update the core and any media plugins you use to `2.0.0-rc.2`. Existing construc
 - Check choice defaults against the available choices. Use unique IDs or unique values when building JSON. Multi-select rules can match an individual selection.
 - Background audio and video pause when leaving the step. Returning to a step does not automatically resume playback.
 - The package now exports `MultiDouble` and `TimeResult`. If an app defines its own classes with those names, use a prefixed import or `hide`.
+
+## 19) Moving to `material_ui`
+
+SurveyKit now builds on [`material_ui`](https://pub.dev/packages/material_ui) and
+[`cupertino_ui`](https://pub.dev/packages/cupertino_ui) instead of
+`package:flutter/material.dart` and `package:flutter/cupertino.dart`. The core and
+all plugins require Dart 3.13 and Flutter 3.47 or later.
+
+The two Material libraries do not share types. A survey inside an app that still
+uses `package:flutter/material.dart` cannot find `MaterialLocalizations` and throws
+when it builds, and it ignores the app's `ThemeData`. Migrate the app first:
+
+1. Run `dart fix --apply --code=migrate_design_widgets`. It adds `material_ui` and
+   rewrites the imports.
+2. Replace any `material_ui: any` the fix added with a real constraint, such as
+   `^1.14.0`.
+3. Use `...GlobalMaterialLocalizations.delegates` from `material_ui`, as in
+   [section 7](#7-localization-setup). Remove the `flutter_localizations` Material,
+   Cupertino and Widgets delegates.
+4. Construct `TimeOfDay` (for `TimeAnswerFormat.defaultValue`) and read
+   `TimeResult.timeOfDay` with the `material_ui` type.
+   `textFieldInputDecoration` returns a `material_ui` `InputDecoration`.
 
 ## Notes
 

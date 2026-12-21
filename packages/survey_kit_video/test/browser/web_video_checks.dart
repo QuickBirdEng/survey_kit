@@ -4,9 +4,9 @@ library;
 import 'dart:js_interop';
 import 'dart:ui_web' as ui_web;
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:survey_kit_video/survey_kit_video.dart';
 import 'package:web/web.dart' as web;
 

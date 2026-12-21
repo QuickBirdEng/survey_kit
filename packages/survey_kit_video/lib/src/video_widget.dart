@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:survey_kit/survey_kit.dart';
 import 'package:survey_kit_video/src/survey_kit_video_player.dart';
 import 'package:survey_kit_video/src/video_content.dart';

@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:chewie/chewie.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:survey_kit/survey_kit.dart' show SurveyConfiguration;
 import 'package:video_player/video_player.dart';
 import 'package:visibility_detector/visibility_detector.dart';

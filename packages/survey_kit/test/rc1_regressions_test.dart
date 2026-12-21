@@ -1,7 +1,7 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart' hide Step;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide Step;
 import 'package:survey_kit/survey_kit.dart';
 
 Step _step(String id, {AnswerFormat? format, bool mandatory = true}) => Step(
@@ -284,14 +284,11 @@ void main() {
       expect(decoded, isA<MultipleChoiceAutoCompleteAnswerFormat>());
     });
 
-    test(
-      'reading and resaving an unknown result preserves the type for its plugin',
-      () {
-        final payload = _answer('gold').toJson()..['resultType'] = 'acme.score';
-        final saved = StepResult<dynamic>.fromJson(payload).toJson();
-        expect(saved['resultType'], 'acme.score');
-        expect(saved['result'], 'gold');
-      },
-    );
+    test('reading and resaving an unknown result preserves the type for its plugin', () {
+      final payload = _answer('gold').toJson()..['resultType'] = 'acme.score';
+      final saved = StepResult<dynamic>.fromJson(payload).toJson();
+      expect(saved['resultType'], 'acme.score');
+      expect(saved['result'], 'gold');
+    });
   });
 }

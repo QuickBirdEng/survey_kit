@@ -1,3 +1,7 @@
+# Unreleased
+
+- Move the core and all plugins from `package:flutter/material.dart` to `material_ui` and `cupertino_ui`. Require Dart 3.13 and Flutter 3.47. See [section 19 of the migration guide](MIGRATION.md#19-moving-to-material_ui).
+
 # 2.0.0-rc.2
 
 - Fix survey replacement, pending navigation, optional answer validation, choice matching and JSON round trips.

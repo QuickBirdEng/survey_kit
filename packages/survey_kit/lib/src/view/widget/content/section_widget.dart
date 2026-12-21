@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:survey_kit/src/model/content/section_content.dart';
 import 'package:survey_kit/src/util/ui_utils.dart';
 import 'package:survey_kit/src/view/widget/content/styled_text_widget.dart';
