@@ -1,14 +1,11 @@
-# Unreleased
+# 2.0.0-rc.2
 
 - **BREAKING**: Build on `material_ui` and `cupertino_ui`. Apps must use `material_ui`'s `MaterialApp`. `SurveyKitLocalizations.localizationsDelegates` now contains `material_ui`'s delegates. `TimeOfDay` and `InputDecoration` in the public API are now the `material_ui` types. Require Dart 3.13 and Flutter 3.47.
 - Style markdown content from the `material_ui` theme and select it with `SelectionArea`. Selection can now span paragraphs.
-
-# 2.0.0-rc.2
-
 - Reset state when switching surveys. Ignore stale navigation and keep blocked Back actions in sync.
 - Validate nonempty optional fields, display inline errors and support synchronous and asynchronous validators by step ID.
 - Match choice defaults and multi-select branches, preserve plugin result types and serialize nested objects directly.
-- Export MultiDouble and TimeResult. Add optional branch-aware progress and support Flutter 3.35 with meta 1.16.
+- Export MultiDouble and TimeResult. Add optional branch-aware progress and support meta 1.16.
 
 # 2.0.0-rc.1
 

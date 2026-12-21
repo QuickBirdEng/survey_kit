@@ -52,9 +52,12 @@ This repository contains the 2.0 release candidate. Check [pub.dev](https://pub.
 **Using Git?** The core moved to `packages/survey_kit`. See [Git dependencies](https://github.com/QuickBirdEng/survey_kit/blob/main/MIGRATION.md#git-dependencies) to try the candidate or stay on 0.3.3. The [migration guide](https://github.com/QuickBirdEng/survey_kit/blob/main/MIGRATION.md) covers existing apps and saved results.
 
 ## 1. Add the dependency
+SurveyKit 2 requires Dart 3.13, Flutter 3.47 or later and [`material_ui`](https://pub.dev/packages/material_ui). Apps that still import `package:flutter/material.dart` need to move first. See [Moving to `material_ui`](MIGRATION.md#19-moving-to-material_ui).
+
 `pubspec.yaml`
 ```yaml
 dependencies:
+  material_ui: ^1.14.0
   survey_kit: ^2.0.0-rc.2
 ```
 

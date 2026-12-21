@@ -25,7 +25,7 @@ MarkdownStyleSheet _styleSheetFor(ThemeData theme) {
     a: TextStyle(color: colorScheme.primary),
     p: body,
     code: body?.copyWith(
-      backgroundColor: colorScheme.surfaceContainerHighest,
+      backgroundColor: theme.cardTheme.color,
       fontFamily: 'monospace',
       fontSize: body.fontSize == null ? null : body.fontSize! * 0.85,
     ),

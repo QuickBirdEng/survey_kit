@@ -1,12 +1,10 @@
-# Unreleased
-
-- Move the core and all plugins from `package:flutter/material.dart` to `material_ui` and `cupertino_ui`. Require Dart 3.13 and Flutter 3.47. Pin Flutter 3.50.3, whose localization generator emits the `material_ui` delegates. See [section 19 of the migration guide](MIGRATION.md#19-moving-to-material_ui).
-
 # 2.0.0-rc.2
 
+- First published release candidate. 2.0.0-rc.1 was not published to pub.dev.
+- Move the core and all plugins from `package:flutter/material.dart` to `material_ui` and `cupertino_ui`. Require Dart 3.13 and Flutter 3.47. Pin Flutter 3.50.3, whose localization generator emits the `material_ui` delegates. See [section 19 of the migration guide](MIGRATION.md#19-moving-to-material_ui).
 - Fix survey replacement, pending navigation, optional answer validation, choice matching and JSON round trips.
 - Add inline errors, custom validators and progress based on visited steps.
-- Pause hidden media and test external consumers on both minimum Flutter versions.
+- Pause hidden media and test external consumers on the minimum Flutter version.
 
 # 2.0.0-rc.1
 

@@ -1,9 +1,6 @@
-# Unreleased
-
-- **BREAKING**: Build on `material_ui`. Require Dart 3.13 and Flutter 3.47. Require chewie 1.18.
-
 # 2.0.0-rc.2
 
+- **BREAKING**: Build on `material_ui`. Require Dart 3.13 and Flutter 3.47. Require chewie 1.18.
 - Pause hidden players on native and web, handle late initialization and fit controls into narrow layouts. Update the core requirement.
 
 # 2.0.0-rc.1

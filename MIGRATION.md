@@ -27,15 +27,15 @@ dependencies:
 ```
 
 To test RC.2 directly from Git, use the following dependency. The core and
-audio plugin require Flutter 3.35 or later. Video and Lottie require Flutter 3.44
-or later.
+plugins require Dart 3.13, Flutter 3.47 or later and `material_ui` (see
+[section 19](#19-moving-to-material_ui)).
 
 ```yaml
 dependencies:
   survey_kit:
     git:
       url: https://github.com/QuickBirdEng/survey_kit.git
-      ref: c49d351b820b44548c0faf298c42bbe083c0b81d
+      ref: v2.0.0-rc.2
       path: packages/survey_kit
 ```
 
@@ -49,19 +49,19 @@ dependencies:
   survey_kit:
     git:
       url: https://github.com/QuickBirdEng/survey_kit.git
-      ref: c49d351b820b44548c0faf298c42bbe083c0b81d
+      ref: v2.0.0-rc.2
       path: packages/survey_kit
   survey_kit_audio:
     git:
       url: https://github.com/QuickBirdEng/survey_kit.git
-      ref: c49d351b820b44548c0faf298c42bbe083c0b81d
+      ref: v2.0.0-rc.2
       path: packages/survey_kit_audio
 
 dependency_overrides:
   survey_kit:
     git:
       url: https://github.com/QuickBirdEng/survey_kit.git
-      ref: c49d351b820b44548c0faf298c42bbe083c0b81d
+      ref: v2.0.0-rc.2
       path: packages/survey_kit
 ```
 
@@ -142,8 +142,12 @@ Check [pub.dev](https://pub.dev/packages/survey_kit/versions) for available
 versions before using these constraints. For an unpublished candidate, see
 [Git dependencies](#git-dependencies).
 
+SurveyKit 2 requires Dart 3.13, Flutter 3.47 or later and
+[`material_ui`](#19-moving-to-material_ui).
+
 ```yaml
 dependencies:
+  material_ui: ^1.14.0
   survey_kit: ^2.0.0-rc.2
   # add only what you use:
   survey_kit_audio: ^2.0.0-rc.2
@@ -625,7 +629,7 @@ defaults to `primary`.
 
 ## 17) Upgrading from beta4
 
-Update the core and any media plugins you use to `2.0.0-rc.2`. In rc.2, existing constructor calls and SDK minimums remain supported. Later releases require Flutter 3.47 (see [section 19](#19-moving-to-material_ui)).
+Update the core and any media plugins you use to `2.0.0-rc.2`. Existing constructor calls remain supported. RC.2 requires Dart 3.13 and Flutter 3.47 and builds on `material_ui`, so move your app first (see [section 19](#19-moving-to-material_ui)).
 
 - Handle the result in `onResult` by closing the survey route or showing a completion view. Completed and cancelled surveys remove their question controls.
 - Call a controller's `proceed` callback once. SurveyKit ignores repeated calls and calls made after the step has changed or the widget has been disposed.
@@ -634,6 +638,8 @@ Update the core and any media plugins you use to `2.0.0-rc.2`. In rc.2, existing
 - The default progress indicator announces a percentage. The optional `progress` translation accepts `{current}` and `{total}` for spoken step counts.
 
 ## 18) Upgrading from RC.1
+
+RC.1 was only available from Git.
 
 - Keep the same survey ID and ordered step IDs when rebuilding an active survey. Changing those identifiers or the initial step starts a fresh session. Give separate surveys distinct IDs.
 - Optional fields can be skipped. Clear or correct invalid entries before advancing. Custom shells can display inline validation with `AnswerValidationStatus`.
@@ -648,19 +654,28 @@ SurveyKit now builds on [`material_ui`](https://pub.dev/packages/material_ui) an
 `package:flutter/material.dart` and `package:flutter/cupertino.dart`. The core and
 all plugins require Dart 3.13 and Flutter 3.47 or later.
 
-The two Material libraries do not share types. A survey inside an app that still
-uses `package:flutter/material.dart` cannot find `MaterialLocalizations` and throws
-when it builds, and it ignores the app's `ThemeData`. Migrate the app first:
+The two Material libraries do not share types. Inside an app that still uses
+`package:flutter/material.dart`, a survey ignores the app's `ThemeData`. With the
+`flutter_localizations` delegates, it cannot find `MaterialLocalizations` and throws
+when it builds. Migrate the app first:
 
 1. Run `dart fix --apply --code=migrate_design_widgets`. It adds `material_ui` and
-   rewrites the imports.
-2. Replace any `material_ui: any` the fix added with a real constraint, such as
-   `^1.14.0`.
-3. Use `SurveyKitLocalizations.localizationsDelegates`, as in
+   `cupertino_ui` and rewrites the imports.
+2. Replace the `material_ui: any` and `cupertino_ui: any` the fix added with real
+   constraints, such as `^1.14.0` and `^1.1.8`.
+3. Remove the `flutter_localizations` import wherever the file now imports
+   `material_ui`. Otherwise `GlobalMaterialLocalizations` and
+   `GlobalCupertinoLocalizations` are ambiguous.
+4. Use `SurveyKitLocalizations.localizationsDelegates`, as in
    [section 7](#7-localization-setup), or `...GlobalMaterialLocalizations.delegates`
    from `material_ui`. Remove the `flutter_localizations` Material, Cupertino and
    Widgets delegates.
-4. Construct `TimeOfDay` (for `TimeAnswerFormat.defaultValue`) and read
+5. If your app generates its own localizations and passes their
+   `localizationsDelegates`, regenerate them with Flutter 3.50.2 or later. From
+   that version, the generator emits the `material_ui` delegates when the app
+   depends on `material_ui`. Earlier versions emit the `flutter_localizations`
+   delegates, which the survey cannot use.
+6. Construct `TimeOfDay` (for `TimeAnswerFormat.defaultValue`) and read
    `TimeResult.timeOfDay` with the `material_ui` type.
    `textFieldInputDecoration` returns a `material_ui` `InputDecoration`.
 

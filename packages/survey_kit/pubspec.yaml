@@ -16,8 +16,6 @@ dependencies:
   cupertino_ui: ^1.1.8
   flutter:
     sdk: flutter
-  flutter_localizations:
-    sdk: flutter
   flutter_markdown_plus: ^1.0.7
   intl: ^0.20.2
   json_annotation: ^4.12.0

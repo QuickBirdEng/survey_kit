@@ -58,6 +58,9 @@ done
 cat >>test/consumer_test.dart <<'DART'
     ];
     await tester.pumpWidget(MaterialApp(
+      locale: const Locale('de'),
+      localizationsDelegates: SurveyKitLocalizations.localizationsDelegates,
+      supportedLocales: SurveyKitLocalizations.supportedLocales,
       home: SurveyKit(
         task: SurveyFlow.fromJson(flow.toJson()),
         registries: plugins,
