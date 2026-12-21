@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart' show TimeOfDay;
 import 'package:json_annotation/json_annotation.dart';
+import 'package:material_ui/material_ui.dart' show TimeOfDay;
 import 'package:survey_kit/src/model/answer/answer_format.dart';
 
 part 'time_answer_format.g.dart';

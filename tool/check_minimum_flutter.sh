@@ -11,10 +11,11 @@ publish_to: none
 flutter:
   uses-material-design: true
 environment:
-  sdk: ^3.9.0
+  sdk: ^3.13.0
 dependencies:
   flutter:
     sdk: flutter
+  material_ui: ^1.14.0
   survey_kit:
     path: $root/packages/survey_kit
 EOF
@@ -33,7 +34,7 @@ EOF
 
 mkdir test
 cat >test/consumer_test.dart <<'DART'
-import 'package:flutter/material.dart' hide Step;
+import 'package:material_ui/material_ui.dart' hide Step;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:survey_kit/survey_kit.dart';
 DART
@@ -57,6 +58,9 @@ done
 cat >>test/consumer_test.dart <<'DART'
     ];
     await tester.pumpWidget(MaterialApp(
+      locale: const Locale('de'),
+      localizationsDelegates: SurveyKitLocalizations.localizationsDelegates,
+      supportedLocales: SurveyKitLocalizations.supportedLocales,
       home: SurveyKit(
         task: SurveyFlow.fromJson(flow.toJson()),
         registries: plugins,

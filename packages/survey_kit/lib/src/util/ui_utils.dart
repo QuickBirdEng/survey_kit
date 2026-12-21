@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A vertical [SizedBox] with 12 px height, used for standard spacing between
 /// elements.

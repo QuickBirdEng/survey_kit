@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:survey_kit/src/model/content/image_content.dart';
 
 class ImageWidget extends StatelessWidget {

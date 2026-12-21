@@ -1,5 +1,5 @@
 import 'package:collection/collection.dart';
-import 'package:flutter/material.dart' hide Step;
+import 'package:material_ui/material_ui.dart' hide Step;
 import 'package:survey_kit/src/configuration/survey_configuration.dart';
 import 'package:survey_kit/src/configuration/survey_kit_default_registry.dart';
 import 'package:survey_kit/src/configuration/survey_kit_plugin.dart';
@@ -23,8 +23,11 @@ import 'package:survey_kit/src/widget/survey_progress_configuration.dart';
 /// A builder function for customizing the container around each survey step.
 /// Receives the current [Step], the built answer widget (may be null for
 /// content-only steps), and the [BuildContext].
-typedef StepShell =
-    Widget Function(Step step, Widget? answerWidget, BuildContext context);
+typedef StepShell = Widget Function(
+  Step step,
+  Widget? answerWidget,
+  BuildContext context,
+);
 
 /// The root widget for a survey experience. Provide a [SurveyDefinition] via
 /// [task] and receive results via [onResult]. Customize navigation with

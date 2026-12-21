@@ -1,5 +1,5 @@
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart' hide Step;
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart' hide Step;
 import 'package:survey_kit/src/model/answer/date_answer_format.dart';
 import 'package:survey_kit/src/model/result/step_result.dart';
 import 'package:survey_kit/src/model/step.dart';
@@ -148,9 +148,8 @@ class _SelectedDateHeader extends StatelessWidget {
       padding: const EdgeInsets.all(8.0),
       child: Text(
         MaterialLocalizations.of(context).formatMediumDate(date),
-        style: Theme.of(
-          context,
-        ).textTheme.headlineMedium?.copyWith(color: colorScheme.onPrimary),
+        style: Theme.of(context).textTheme.headlineMedium
+            ?.copyWith(color: colorScheme.onPrimary),
       ),
     );
   }

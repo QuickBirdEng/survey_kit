@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart' hide Step;
+import 'package:material_ui/material_ui.dart' hide Step;
 import 'package:survey_kit/src/model/answer/multi_double.dart';
 import 'package:survey_kit/src/model/answer/multiple_double_answer_format.dart';
 import 'package:survey_kit/src/model/result/step_result.dart';

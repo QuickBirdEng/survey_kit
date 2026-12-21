@@ -91,9 +91,9 @@ void main() {
 
     test('an explicitly disabled text validator survives JSON', () {
       const format = TextAnswerFormat(validationRegEx: null);
-      final decoded =
-          AnswerFormat.fromJson(_jsonRoundTrip(format.toJson()))
-              as TextAnswerFormat;
+      final decoded = AnswerFormat.fromJson(
+        _jsonRoundTrip(format.toJson()),
+      ) as TextAnswerFormat;
       expect(decoded.validationRegEx, isNull);
     });
 

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Is needed to make WillOnPopScope work with iOS swipe back gesture
 class SurveyKitPageRouteBuilder<T> extends PageRoute<T> {

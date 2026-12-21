@@ -52,9 +52,12 @@ This repository contains the 2.0 release candidate. Check [pub.dev](https://pub.
 **Using Git?** The core moved to `packages/survey_kit`. See [Git dependencies](MIGRATION.md#git-dependencies) to try the candidate or stay on 0.3.3. The [migration guide](MIGRATION.md) covers existing apps and saved results.
 
 ## 1. Add the dependency
+SurveyKit 2 requires Dart 3.13, Flutter 3.47 or later and [`material_ui`](https://pub.dev/packages/material_ui). Apps that still import `package:flutter/material.dart` need to move first. See [Moving to `material_ui`](MIGRATION.md#19-moving-to-material_ui).
+
 `pubspec.yaml`
 ```yaml
 dependencies:
+  material_ui: ^1.14.0
   survey_kit: ^2.0.0-rc.2
 ```
 
@@ -219,7 +222,7 @@ SurveyKit(
 The default Cancel button reports `FinishReason.discarded`. When `onResult` fires, close the survey route or replace the survey with your own results view. A deferred navigation callback can continue its original step only once.
 
 ## Style
-Styling is done through Flutter's standard theming. SurveyKit adapts to your `ThemeData` automatically.
+Styling is done through Flutter's standard theming. SurveyKit adapts to your `material_ui` `ThemeData` automatically.
 
 ## Localization
 
@@ -227,30 +230,19 @@ The progress indicator announces a percentage. To include a step count, pass `lo
 
 The media plugins also accept `audioLoading`, `audioRetry`, `audioPlay`, `audioPause`, `videoLoading` and `videoRetry` in the same `localizations` map.
 
-Add `flutter_localizations` to your dependencies.
-
-```yaml
-dependencies:
-  flutter_localizations:
-    sdk: flutter
-```
-
-Then add `SurveyKitLocalizations.delegate` to your app's localization delegates:
+SurveyKit uses [`material_ui`](https://pub.dev/packages/material_ui). Build your app with its `MaterialApp` and pass `SurveyKitLocalizations.localizationsDelegates`, which includes `material_ui`'s Material, Cupertino and Widgets delegates:
 
 ```dart
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart' hide Step;
 import 'package:survey_kit/survey_kit.dart';
 
 MaterialApp(
-  localizationsDelegates: const [
-    SurveyKitLocalizations.delegate,
-    GlobalMaterialLocalizations.delegate,
-    GlobalWidgetsLocalizations.delegate,
-    GlobalCupertinoLocalizations.delegate,
-  ],
+  localizationsDelegates: SurveyKitLocalizations.localizationsDelegates,
   supportedLocales: SurveyKitLocalizations.supportedLocales,
 )
 ```
+
+To add your own delegates, list `SurveyKitLocalizations.delegate` and `...GlobalMaterialLocalizations.delegates` from `material_ui` next to them.
 
 # 🔌 Plugin packages
 
@@ -319,7 +311,7 @@ This Flutter library is created with 💙 by [QuickBird Studios](https://quickbi
 # ❤️ Contributing
 Open an issue if you need help, if you found a bug, or if you want to discuss a feature request.
 
-Target 2.x pull requests at `develop`. See the [contribution guide](CONTRIBUTING.md) for workspace checks.
+Target pull requests at `main`. See the [contribution guide](CONTRIBUTING.md) for workspace checks.
 
 # 📃 License
 SurveyKit is released under an MIT license. See [License](LICENSE) for more information.

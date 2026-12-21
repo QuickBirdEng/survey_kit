@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:lottie/lottie.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:survey_kit_lottie/src/model/content/lottie_content.dart';
 
 class LottieWidget extends StatelessWidget {
